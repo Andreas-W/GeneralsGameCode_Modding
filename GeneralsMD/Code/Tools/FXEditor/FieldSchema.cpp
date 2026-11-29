@@ -196,12 +196,13 @@ const NuggetMap &nuggetMap()
 
 	std::vector<FieldDef> &ripple = map["WaterRipple"];
 	ripple.push_back(def("StartRadius", FIELD_REAL, "World units the ring of waves starts with."));
-	ripple.push_back(def("EndRadius", FIELD_REAL, "World units it grows to (scaled by the effect's radius when it has one)."));
+	ripple.push_back(def("EndRadius", FIELD_REAL, "World units it grows to."));
 	ripple.push_back(def("Height", FIELD_REAL, "Strength of its crest and trough (Direct3D 12 water only)."));
 	ripple.push_back(def("Foam", FIELD_REAL, "Strength of its foam."));
 	ripple.push_back(def("Splash", FIELD_REAL, "Strength of a round splash in the middle, 0 = none."));
 	ripple.push_back(def("Duration", FIELD_DURATION, "Milliseconds it grows and dies away in."));
 	ripple.push_back(def("MaxHeightAboveWater", FIELD_REAL, "Higher above the water nothing happens."));
+	ripple.push_back(def("UseCallersRadius", FIELD_BOOL, "Scale the ring so EndRadius matches the radius the effect is played with (a weapon's damage radius). The FX Editor plays without one."));
 
 	std::vector<FieldDef> &ps = map["ParticleSystem"];
 	ps.push_back(def("Name", FIELD_PARTICLE_SYSTEM, "Particle system to start."));

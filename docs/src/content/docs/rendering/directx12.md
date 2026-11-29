@@ -2,7 +2,7 @@
 title: "Direct3D 12 renderer"
 description: "Post-processing, shadow maps and HLSL materials with the Direct3D 12 renderer."
 status: verified
-verifiedAt: 1820f3687
+verifiedAt: 1fb4a3017
 sources:
   - Core/GameEngine/Source/GameClient/PostProcess.cpp
   - Core/GameEngineDevice/Source/W3DDevice/GameClient/W3DPostProcess.cpp
@@ -542,8 +542,9 @@ height is smoothed over `ShoreFieldSmoothing` (a Gaussian blur, that value being
 near the shore the distance comes from the smoothed height and slope, so the shoreline it describes is a smooth
 curve instead of the steps of the terrain triangles. Shore fade, foam, opacity, waves and `ShoreLift` follow it.
 
-The **water disturbance** holds the ripples of ships and explosions for `MAT_Ocean`: a half float texture over
-`DisturbanceRange` around the camera, which fades by half every `DisturbanceFadeTime` while new shapes are added
+The **water disturbance** holds the ripples of ships and explosions for `MAT_Ocean`: a 1024 x 1024 half float
+texture over `DisturbanceRange` around the camera (so a range of 1024 gives one texel per world unit; a smaller
+range draws small ripples sharper, but they vanish closer to the edge of the view), which fades by half every `DisturbanceFadeTime` while new shapes are added
 into it 30 times a second (crest and trough height, foam, a highlight mask for submarines). The water bends its
 surface and lifts it a little from it, and adds its foam. It costs one small texture update per frame and a few
 texture reads per water pixel; with `Disturbance = No`, or when the player turns it off (`WaterRippleEffects = no`
@@ -553,15 +554,21 @@ in `Options.ini`), nothing is updated or read. An FXList adds a ring of waves:
 FXList FX_ShellHitWater
   WaterRipple
     StartRadius = 5          ; world units the ring starts with
-    EndRadius = 60           ; and grows to (scaled by the effect's radius when it has one)
+    EndRadius = 60           ; and grows to
     Height = 1               ; 0..4, strength of its crest and trough
     Foam = 0.5               ; 0..4, strength of its foam
     Splash = 0               ; 0..1, a round splash in the middle
     Duration = 1000          ; milliseconds it grows and dies away in
     MaxHeightAboveWater = 30 ; higher above the water nothing happens (air bursts)
+    UseCallersRadius = No    ; Yes: scale the ring so EndRadius matches the weapon's damage radius
   End
 End
 ```
+
+With `UseCallersRadius = Yes` the ring (and the splash) is scaled so that `EndRadius` becomes the radius the
+effect is played with, usually the primary damage radius of the weapon that fires it; `StartRadius` scales by the
+same factor. The FX Editor plays without a radius, so there the ring keeps its own size. Default = No: the ring
+always has the size written here.
 
 The ring moves outward from `StartRadius` to `EndRadius` and weakens evenly to nothing over `Duration`; it
 leaves no waves behind (for a trailing wave train add a second, slower `WaterRipple`). At most 512 ripples run
@@ -599,6 +606,7 @@ Object AmericaShipDestroyer
     TrailParticleSystem = Wake01 ShipWaveTrailSmall   ; ParticleSysBone; NONE (or a missing bone) = the object's position
     TrailMinSpeed = 3         ; world units per second the trails start at (their own, not MinSpeed)
     IdleWavesParticleSystem = ; optional, at the object's position whenever the bow wave is off (standing, on the water)
+    IdleWavesScaleToHull = No ; Yes: its BOX emission volume gets the hull's length (X) and width (Y)
     SubmergedHighlight = 0    ; 0..1, strength of the outline while wholly under water, 0 = none
     SubmergedHighlightColor = R:0 G:0 B:0   ; its colour, black = the owner's colour
     SubmergedHighlightOutline = 0   ; pixels: an outline that wide around it instead of the filled silhouette, 0 = the silhouette
@@ -620,6 +628,9 @@ spawn twice). The bow wave and the trails emit while moving, their particles' sp
 (up to `MaxSpeed`); the bow wave from `MinSpeed` on, the trails from `TrailMinSpeed`. A trail sits on its bone in
 the current model, turned like it, and follows a changed model (damaged states). `IdleWavesParticleSystem` is
 the opposite of the bow wave: on, at full strength, while the object is on the water but the bow wave is off.
+With `IdleWavesScaleToHull = Yes` its emission box is set to the hull (`VolBoxHalfSize` X = half of `HullLength`,
+Y = half of `HullWidth`, or of the geometry when those are 0; Z stays as in the particle system), so one particle
+system fits ships of every size. It only changes particle systems with `VolumeType = BOX`. Default = No.
 
 `SubmergedHighlight` is for submarines. While the object's top is more than a world unit under the water, the
 game draws it again after the water as an unlit silhouette in its colour, at that strength, with Direct3D 8 and 12

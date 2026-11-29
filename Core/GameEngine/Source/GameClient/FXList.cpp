@@ -810,7 +810,7 @@ class WaterRippleFXNugget : public FXNugget
 public:
 
 	WaterRippleFXNugget() : m_startRadius(5.0f), m_endRadius(60.0f), m_height(1.0f), m_foam(0.5f), m_splash(0.0f),
-		m_duration(30), m_maxHeightAboveWater(30.0f)
+		m_duration(30), m_maxHeightAboveWater(30.0f), m_useCallersRadius(FALSE)
 	{
 	}
 
@@ -826,7 +826,9 @@ public:
 		if (primary->z - surfaceInfo->m_waterHeight > m_maxHeightAboveWater)
 			return;
 
-		const Real scale = overrideRadius > 0.0f && m_endRadius > 0.0f ? overrideRadius / m_endRadius : 1.0f;
+		// Weapons pass their damage radius, which would make the ring look different in game than in the FX Editor;
+		// only follow it when asked.
+		const Real scale = m_useCallersRadius && overrideRadius > 0.0f && m_endRadius > 0.0f ? overrideRadius / m_endRadius : 1.0f;
 		Coord3D pos = *primary;
 		pos.z = surfaceInfo->m_waterHeight;
 		TheWaterDisturbance->addRipple(pos, m_startRadius * scale, m_endRadius * scale, m_height, m_foam, max(m_duration, 1u));
@@ -848,6 +850,7 @@ public:
 			{ "Splash",					INI::parseReal,					nullptr, offsetof( WaterRippleFXNugget, m_splash ) },
 			{ "Duration",				INI::parseDurationUnsignedInt,	nullptr, offsetof( WaterRippleFXNugget, m_duration ) },
 			{ "MaxHeightAboveWater",	INI::parseReal,					nullptr, offsetof( WaterRippleFXNugget, m_maxHeightAboveWater ) },
+			{ "UseCallersRadius",		INI::parseBool,					nullptr, offsetof( WaterRippleFXNugget, m_useCallersRadius ) },
 			{ nullptr, nullptr, nullptr, 0 }
 		};
 
@@ -858,12 +861,13 @@ public:
 
 private:
 	Real			m_startRadius;			///< world units the ring starts with
-	Real			m_endRadius;			///< and grows to (scaled by the effect's radius when it has one)
+	Real			m_endRadius;			///< and grows to
 	Real			m_height;				///< strength of its crest and trough
 	Real			m_foam;					///< strength of its foam
 	Real			m_splash;				///< strength of a round splash in the middle, 0 = none
 	UnsignedInt		m_duration;				///< logic frames it grows and dies away in
 	Real			m_maxHeightAboveWater;	///< higher above the water nothing happens (air bursts)
+	Bool			m_useCallersRadius;		///< scale the ring so EndRadius matches the caller's radius (a weapon's damage radius)
 };
 EMPTY_DTOR(WaterRippleFXNugget)
 

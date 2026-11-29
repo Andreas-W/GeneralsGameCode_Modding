@@ -34,7 +34,7 @@
 #include <d3d8on12_ext.h>
 #endif
 
-static const Int TARGET_SIZE = 512;				///< texels of the disturbance, square
+static const Int TARGET_SIZE = 1024;				///< texels of the disturbance, square
 static const Int SHAPE_SIZE = 64;				///< texels of a shape
 static const Real STEP_SECONDS = 1.0f / 30.0f;	///< the disturbance fades and takes new shapes this often
 static const Int MAX_STEPS = 3;					///< steps caught up at most in one frame
@@ -114,27 +114,48 @@ static IDirect3DTexture8 *makeShape(WaterDisturbance::Shape shape, float scale)
 #ifdef RTS_RENDERER_DX12
 	IDirect3DDevice8 *device = DX8Wrapper::_Get_D3D_Device8();
 	IDirect3DTexture8 *texture = nullptr;
-	if (device == nullptr || FAILED(device->CreateTexture(SHAPE_SIZE, SHAPE_SIZE, 1, 0, D3DFMT_A16B16G16R16F_D3D8ON12, D3DPOOL_MANAGED, &texture)))
+	// With mipmaps: a ring drawn only a few texels wide would otherwise sample its thin crest at random spots
+	// and come out broken and blocky.
+	if (device == nullptr || FAILED(device->CreateTexture(SHAPE_SIZE, SHAPE_SIZE, 0, 0, D3DFMT_A16B16G16R16F_D3D8ON12, D3DPOOL_MANAGED, &texture)))
 		return nullptr;
-	D3DLOCKED_RECT locked;
-	if (FAILED(texture->LockRect(0, &locked, nullptr, 0)))
-	{
-		texture->Release();
-		return nullptr;
-	}
+	float *values = new float[SHAPE_SIZE * SHAPE_SIZE * 4];
 	for (Int y = 0; y < SHAPE_SIZE; ++y)
-	{
-		unsigned short *row = (unsigned short *)((unsigned char *)locked.pBits + y * locked.Pitch);
 		for (Int x = 0; x < SHAPE_SIZE; ++x)
+			shapeTexel(shape, (x + 0.5f) / SHAPE_SIZE * 2.0f - 1.0f, (y + 0.5f) / SHAPE_SIZE * 2.0f - 1.0f,
+				&values[(y * SHAPE_SIZE + x) * 4]);
+	const Int levels = (Int)texture->GetLevelCount();
+	Int size = SHAPE_SIZE;
+	for (Int level = 0; level < levels; ++level)
+	{
+		if (level > 0)
 		{
-			float texel[4];
-			shapeTexel(shape, (x + 0.5f) / SHAPE_SIZE * 2.0f - 1.0f, (y + 0.5f) / SHAPE_SIZE * 2.0f - 1.0f, texel);
-			// Texture order red, green, blue, alpha.
-			for (Int c = 0; c < 4; ++c)
-				row[x * 4 + c] = toHalf(texel[c] * scale);
+			// Each level averages 2x2 texels of the one above, in place.
+			const Int previous = size;
+			size = max(size / 2, 1);
+			for (Int y = 0; y < size; ++y)
+				for (Int x = 0; x < size; ++x)
+					for (Int c = 0; c < 4; ++c)
+						values[(y * size + x) * 4 + c] = 0.25f * (values[((2 * y) * previous + 2 * x) * 4 + c]
+							+ values[((2 * y) * previous + 2 * x + 1) * 4 + c] + values[((2 * y + 1) * previous + 2 * x) * 4 + c]
+							+ values[((2 * y + 1) * previous + 2 * x + 1) * 4 + c]);
 		}
+		D3DLOCKED_RECT locked;
+		if (FAILED(texture->LockRect(level, &locked, nullptr, 0)))
+		{
+			delete [] values;
+			texture->Release();
+			return nullptr;
+		}
+		for (Int y = 0; y < size; ++y)
+		{
+			unsigned short *row = (unsigned short *)((unsigned char *)locked.pBits + y * locked.Pitch);
+			// Texture order red, green, blue, alpha.
+			for (Int i = 0; i < size * 4; ++i)
+				row[i] = toHalf(values[y * size * 4 + i] * scale);
+		}
+		texture->UnlockRect(level);
 	}
-	texture->UnlockRect(0);
+	delete [] values;
 	return texture;
 #else
 	return nullptr;
@@ -561,7 +582,7 @@ void W3DWaterDisturbance::update(const Coord3D& center)
 	device->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 	device->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
 	device->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
-	device->SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_NONE);
+	device->SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
 	device->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
 	device->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
 	device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);

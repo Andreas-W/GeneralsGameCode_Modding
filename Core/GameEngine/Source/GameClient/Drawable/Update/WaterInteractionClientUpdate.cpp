@@ -42,7 +42,7 @@ WaterInteractionClientUpdateModuleData::WaterInteractionClientUpdateModuleData()
 	m_hullHeight(0.6f),
 	m_hullFoam(0.5f),
 	m_idleRipple(0.15f),
-	m_wakeSpacing(8.0f),
+	m_wakeSpacing(6.0f),
 	m_wakeHeight(0.25f),
 	m_wakeFoam(0.3f),
 	m_wakeRingRadius(0.0f),
@@ -52,6 +52,7 @@ WaterInteractionClientUpdateModuleData::WaterInteractionClientUpdateModuleData()
 	m_trailMinSpeed(3.0f / LOGICFRAMES_PER_SECOND),
 	m_maxHeightAboveWater(5.0f),
 	m_maxDepth(10.0f),
+	m_idleWavesScaleToHull(FALSE),
 	m_submergedHighlight(0.0f),
 	m_submergedHighlightOutline(0.0f),
 	m_highlightVisibleTo(HIGHLIGHT_VISIBLE_TO_ALLIES)
@@ -101,6 +102,7 @@ void WaterInteractionClientUpdateModuleData::buildFieldParse(MultiIniFieldParse&
 		{ "TrailParticleSystem",	parseWaterTrail,		nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_trails) },
 		{ "TrailMinSpeed",			INI::parseVelocityReal,	nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_trailMinSpeed) },
 		{ "IdleWavesParticleSystem",	INI::parseAsciiString,	nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_idleWavesParticleSystem) },
+		{ "IdleWavesScaleToHull",	INI::parseBool,			nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_idleWavesScaleToHull) },
 		{ "SubmergedHighlight",		INI::parseReal,			nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_submergedHighlight) },
 		{ "SubmergedHighlightColor",	INI::parseRGBColor,		nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_submergedHighlightColor) },
 		{ "SubmergedHighlightOutline",	INI::parseReal,			nullptr, offsetof(WaterInteractionClientUpdateModuleData, m_submergedHighlightOutline) },
@@ -275,7 +277,10 @@ void WaterInteractionClientUpdate::clientUpdate()
 		const Coord3D offset = { length * 0.5f * data->m_bowWaveOffset, 0.0f, 0.0f };
 		bowWave->setPosition(&offset);
 	}
-	updateParticleSystem(m_idleWavesSystem, data->m_idleWavesParticleSystem, active && !moving, 1.0f);
+	ParticleSystem *idleWaves = updateParticleSystem(m_idleWavesSystem, data->m_idleWavesParticleSystem, active && !moving, 1.0f);
+	// Its box along the hull (x forward) and across it; the height stays the template's. Other volumes are left alone.
+	if (idleWaves && data->m_idleWavesScaleToHull)
+		idleWaves->setEmissionBoxHalfSize(length * 0.5f, width * 0.5f, idleWaves->m_emissionVolume.box.halfSize.z);
 
 	// The trails from their bones, from their own minimum speed on. Placed like ParticleSysBone does (the bone's
 	// position and turn in the model), every frame, so they follow a changed model; a bone the current model
