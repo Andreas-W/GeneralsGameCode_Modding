@@ -68,6 +68,7 @@ public:
 	std::vector<WaterTrailInfo> m_trails;	///< attached to their bones while moving faster than m_trailMinSpeed
 	Real m_trailMinSpeed;		///< per logic frame; the trails emit from this speed on
 	AsciiString m_idleWavesParticleSystem;	///< attached at the object's position while the bow wave is not
+	Bool m_idleWavesScaleToHull;	///< its emission box gets the hull's length and width
 	Real m_submergedHighlight;	///< strength of the silhouette over the water while wholly under it, 0 = none
 	RGBColor m_submergedHighlightColor;	///< its colour, black = the owner's colour
 	Real m_submergedHighlightOutline;	///< pixels wide outline around it instead of the filled silhouette, 0 = the silhouette

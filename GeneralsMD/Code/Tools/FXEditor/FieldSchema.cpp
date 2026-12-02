@@ -196,12 +196,13 @@ const NuggetMap &nuggetMap()
 
 	std::vector<FieldDef> &ripple = map["WaterRipple"];
 	ripple.push_back(def("StartRadius", FIELD_REAL, "World units the ring of waves starts with."));
-	ripple.push_back(def("EndRadius", FIELD_REAL, "World units it grows to (scaled by the effect's radius when it has one)."));
+	ripple.push_back(def("EndRadius", FIELD_REAL, "World units it grows to."));
 	ripple.push_back(def("Height", FIELD_REAL, "Strength of its crest and trough (Direct3D 12 water only)."));
 	ripple.push_back(def("Foam", FIELD_REAL, "Strength of its foam."));
 	ripple.push_back(def("Splash", FIELD_REAL, "Strength of a round splash in the middle, 0 = none."));
 	ripple.push_back(def("Duration", FIELD_DURATION, "Milliseconds it grows and dies away in."));
 	ripple.push_back(def("MaxHeightAboveWater", FIELD_REAL, "Higher above the water nothing happens."));
+	ripple.push_back(def("UseCallersRadius", FIELD_BOOL, "Scale the ring so EndRadius matches the radius the effect is played with (a weapon's damage radius). The FX Editor plays without one."));
 
 	std::vector<FieldDef> &ps = map["ParticleSystem"];
 	ps.push_back(def("Name", FIELD_PARTICLE_SYSTEM, "Particle system to start."));
@@ -229,6 +230,12 @@ const NuggetMap &nuggetMap()
 	bone.push_back(def("FX", FIELD_FXLIST, "FXList played at the bone (object FX only)."));
 	bone.push_back(def("BoneName", FIELD_STRING, ""));
 	bone.push_back(def("OrientToBone", FIELD_BOOL, ""));
+
+	std::vector<FieldDef> &include = map["IncludeFX"];
+	include.push_back(def("FX", FIELD_FXLIST, "FXList played here, as if its entries were in this one."));
+	include.push_back(def("MinAllowedHeight", FIELD_REAL, "Skip it below this height above the surface."));
+	include.push_back(def("MaxAllowedHeight", FIELD_REAL, "Skip it above this height above the surface."));
+	include.push_back(def("AllowedSurface", FIELD_ENUM, "Play it only over this surface.", ALLOWED_SURFACE_NAMES));
 
 	return map;
 }
@@ -267,7 +274,7 @@ const std::vector<std::string> &FieldSchema::nuggetTypes()
 	if (types.empty())
 	{
 		const char *const order[] = { "ParticleSystem", "Sound", "LightPulse", "ViewShake", "TerrainScorch", "WaterRipple", "Tracer", "Decal",
-			"RayEffect", "FXListAtBonePos" };
+			"RayEffect", "FXListAtBonePos", "IncludeFX" };
 		for (size_t i = 0; i < ARRAY_SIZE(order); ++i)
 			types.push_back(order[i]);
 	}

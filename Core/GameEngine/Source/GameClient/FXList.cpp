@@ -810,7 +810,7 @@ class WaterRippleFXNugget : public FXNugget
 public:
 
 	WaterRippleFXNugget() : m_startRadius(5.0f), m_endRadius(60.0f), m_height(1.0f), m_foam(0.5f), m_splash(0.0f),
-		m_duration(30), m_maxHeightAboveWater(30.0f)
+		m_duration(30), m_maxHeightAboveWater(30.0f), m_useCallersRadius(FALSE)
 	{
 	}
 
@@ -826,7 +826,9 @@ public:
 		if (primary->z - surfaceInfo->m_waterHeight > m_maxHeightAboveWater)
 			return;
 
-		const Real scale = overrideRadius > 0.0f && m_endRadius > 0.0f ? overrideRadius / m_endRadius : 1.0f;
+		// Weapons pass their damage radius, which would make the ring look different in game than in the FX Editor;
+		// only follow it when asked.
+		const Real scale = m_useCallersRadius && overrideRadius > 0.0f && m_endRadius > 0.0f ? overrideRadius / m_endRadius : 1.0f;
 		Coord3D pos = *primary;
 		pos.z = surfaceInfo->m_waterHeight;
 		TheWaterDisturbance->addRipple(pos, m_startRadius * scale, m_endRadius * scale, m_height, m_foam, max(m_duration, 1u));
@@ -848,6 +850,7 @@ public:
 			{ "Splash",					INI::parseReal,					nullptr, offsetof( WaterRippleFXNugget, m_splash ) },
 			{ "Duration",				INI::parseDurationUnsignedInt,	nullptr, offsetof( WaterRippleFXNugget, m_duration ) },
 			{ "MaxHeightAboveWater",	INI::parseReal,					nullptr, offsetof( WaterRippleFXNugget, m_maxHeightAboveWater ) },
+			{ "UseCallersRadius",		INI::parseBool,					nullptr, offsetof( WaterRippleFXNugget, m_useCallersRadius ) },
 			{ nullptr, nullptr, nullptr, 0 }
 		};
 
@@ -858,12 +861,13 @@ public:
 
 private:
 	Real			m_startRadius;			///< world units the ring starts with
-	Real			m_endRadius;			///< and grows to (scaled by the effect's radius when it has one)
+	Real			m_endRadius;			///< and grows to
 	Real			m_height;				///< strength of its crest and trough
 	Real			m_foam;					///< strength of its foam
 	Real			m_splash;				///< strength of a round splash in the middle, 0 = none
 	UnsignedInt		m_duration;				///< logic frames it grows and dies away in
 	Real			m_maxHeightAboveWater;	///< higher above the water nothing happens (air bursts)
+	Bool			m_useCallersRadius;		///< scale the ring so EndRadius matches the caller's radius (a weapon's damage radius)
 };
 EMPTY_DTOR(WaterRippleFXNugget)
 
@@ -1205,6 +1209,119 @@ private:
 EMPTY_DTOR(FXListAtBonePosFXNugget)
 
 //-------------------------------------------------------------------------------------------------
+/** Plays another FXList as if its entries were written here, so shared effects (the splash of a water impact)
+	* are defined once. The list is looked up by name each time, so it may be defined anywhere in the INI and
+	* changes to it (FX Editor) reach every list that includes it. */
+//-------------------------------------------------------------------------------------------------
+class IncludeFXNugget : public FXNugget
+{
+	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(IncludeFXNugget, "IncludeFXNugget")
+public:
+
+	IncludeFXNugget()
+	{
+		m_fxName.clear();
+		m_maxAllowedHeight = INFINITY;
+		m_minAllowedHeight = -INFINITY;
+		m_allowedSurfaceType = SURFACE_ALL;
+		m_warned = FALSE;
+	}
+
+	virtual void doFXPos(const Coord3D *primary, const Matrix3D* primaryMtx, const Real primarySpeed, const Coord3D *secondary, const Real overrideRadius, FXSurfaceInfo* surfaceInfo) const
+	{
+		const FXList *fx = findIncluded();
+		if (fx == nullptr || !isAllowedAt(primary, surfaceInfo))
+			return;
+		++s_depth;
+		FXList::doFXPos(fx, primary, primaryMtx, primarySpeed, secondary, overrideRadius);
+		--s_depth;
+	}
+
+	virtual void doFXObj(const Object* primary, const Object* secondary, FXSurfaceInfo* surfaceInfo) const
+	{
+		const FXList *fx = findIncluded();
+		if (fx == nullptr || (primary != nullptr && !isAllowedAt(primary->getPosition(), surfaceInfo)))
+			return;
+		++s_depth;
+		FXList::doFXObj(fx, primary, secondary);
+		--s_depth;
+	}
+
+	static void parse(INI *ini, void *instance, void* /*store*/, const void* /*userData*/)
+	{
+		static const FieldParse myFieldParse[] =
+		{
+			{ "FX",										INI::parseAsciiString,	nullptr, offsetof(IncludeFXNugget, m_fxName) },
+			{ "MinAllowedHeight",			INI::parseReal,							nullptr, offsetof(IncludeFXNugget, m_minAllowedHeight) },
+			{ "MaxAllowedHeight",			INI::parseReal,							nullptr, offsetof(IncludeFXNugget, m_maxAllowedHeight) },
+			{ "AllowedSurface",				INI::parseIndexList,				AllowedSurfaceNames, offsetof(IncludeFXNugget, m_allowedSurfaceType) },
+			{ nullptr, nullptr, nullptr, 0 }
+		};
+
+		IncludeFXNugget* nugget = newInstance(IncludeFXNugget);
+		ini->initFromINI(nugget, myFieldParse);
+		((FXList*)instance)->addFXNugget(nugget);
+	}
+
+private:
+
+	enum { MAX_DEPTH = 8 };
+
+	/// The included list, or null when it is missing or the lists include each other too deeply (a cycle).
+	const FXList *findIncluded() const
+	{
+		if (s_depth >= MAX_DEPTH)
+		{
+			if (!m_warned)
+				DEBUG_LOG(("IncludeFX %s: FXLists include each other more than %d deep (a cycle?), skipped", m_fxName.str(), (Int)MAX_DEPTH));
+			m_warned = TRUE;
+			return nullptr;
+		}
+		const FXList *fx = m_fxName.isEmpty() ? nullptr : TheFXListStore->findFXList(m_fxName.str());
+		if (fx == nullptr && !m_warned && !m_fxName.isEmpty() && stricmp(m_fxName.str(), "None") != 0)
+		{
+			DEBUG_LOG(("IncludeFX: FXList %s not found", m_fxName.str()));
+			m_warned = TRUE;
+		}
+		return fx;
+	}
+
+	/// The same height and surface test as Sound and ParticleSystem entries, once for the whole included list.
+	Bool isAllowedAt(const Coord3D *primary, FXSurfaceInfo *surfaceInfo) const
+	{
+		if (m_allowedSurfaceType == SURFACE_ALL && m_minAllowedHeight == -INFINITY && m_maxAllowedHeight == INFINITY)
+			return TRUE;
+		if (!getSurfaceInfo(primary, surfaceInfo, m_allowedSurfaceType != SURFACE_ALL))
+			return FALSE;
+		Real refHeight;
+		if (surfaceInfo->m_isWater)
+		{
+			if (m_allowedSurfaceType == SURFACE_LAND)
+				return FALSE;
+			refHeight = surfaceInfo->m_waterHeight;
+		}
+		else
+		{
+			if (m_allowedSurfaceType == SURFACE_WATER)
+				return FALSE;
+			refHeight = surfaceInfo->m_groundHeight;
+		}
+		const Real zOffset = primary->z - refHeight;
+		return zOffset >= m_minAllowedHeight && zOffset <= m_maxAllowedHeight;
+	}
+
+	static Int s_depth;	///< how many IncludeFX are being played inside each other right now
+
+	AsciiString				m_fxName;
+	Real							m_maxAllowedHeight;
+	Real							m_minAllowedHeight;
+	AllowedSurfaceType m_allowedSurfaceType;
+	mutable Bool			m_warned;	///< a missing list or a cycle is logged only once
+};
+EMPTY_DTOR(IncludeFXNugget)
+Int IncludeFXNugget::s_depth = 0;
+
+//-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -1220,6 +1337,7 @@ static const FieldParse TheFXListFieldParse[] =
 	{ "WaterRipple",								WaterRippleFXNugget::parse, nullptr, 0},
 	{ "ParticleSystem",							ParticleSystemFXNugget::parse, nullptr, 0},
 	{ "FXListAtBonePos",						FXListAtBonePosFXNugget::parse, nullptr, 0},
+	{ "IncludeFX",									IncludeFXNugget::parse, nullptr, 0},
 	{ "Decal",											DecalFXNugget::parse, nullptr, 0},
 	{ nullptr, nullptr, nullptr, 0 }
 };

@@ -138,7 +138,7 @@ WorldBuilder rejects commands while a modal dialog is open or a mouse drag is in
   - `terrain_generate` builds heights from layered, seeded Perlin noise. It can protect spots such as base locations.
   - `terrain_limit_slope` turns spikes into walkable slopes.
   - `terrain_auto_texture` textures cells as ground, cliff or water, scatters noise overlays and blends the edges.
-  - `terrain_reblend` removes all blends and blends all textures again from the cell corners, as the Genesis map tools do: the usual last step after painting, with smooth diagonals. `terrain_blend_all` blends chosen textures outward and keeps existing blends, and `terrain_remove_blends` only removes them.
+  - `terrain_reblend` removes all blends and blends all textures again from the cell corners, as the Genesis map tools do: the usual last step after painting, with smooth diagonals. Blending again gives the same result, so it can be repeated after painting more; only the cells around new tiles change. Tools > Re-blend All Tiles does the same over the whole map. `terrain_blend_all` blends chosen textures outward and keeps existing blends, and `terrain_remove_blends` only removes them.
   - `terrain_blend_report` counts blended cells, 3-way tiles (cells with a second blend layer, drawn in an extra pass) and hard edges that neither side blends across.
   - `terrain_cliff_map` maps textures onto steep cells so walls are not stretched, as WorldBuilder's cliff tool does, for the whole map at once. Run it last: painting removes mapping, and height edits leave it out of date. `terrain_cliff_report` counts cells that leave their texture, `terrain_cliff_repair` fixes mapping that exists, `terrain_cliff_clear` removes it. See "Why cliff mapping shows black gaps" below.
   - Layouts and sceneries are JSON presets in `presets/` (`terrain_list_presets`), taken from Genesis. See `NOTICE`.
@@ -257,7 +257,8 @@ are kept in `FXEditorPanels.ini` in the user data folder.
 
 - Every `ParticleSystem` and `FXList` block of the files the game reads (`Data\INI\ParticleSystem.ini`
   and `ParticleSystem\*.ini`, `Data\INI\Default\FXList.ini`, `Data\INI\FXList.ini` and `FXList\*.ini`,
-  loose or in `.big` archives) is kept as its text. Edits change lines of that text (other lines and
+  and the INIs the game reads after them, e.g. `Object\*.ini`, where mods sometimes define them next to
+  the objects; loose or in `.big` archives) is kept as its text. Edits change lines of that text (other lines and
   comments stay), and the block is parsed by the game's INI code into the live template at once; a
   particle template is reset to its defaults first (`ParticleSystemTemplate::resetToDefaults`), so
   removed fields go back to their defaults. What plays restarts.
@@ -300,7 +301,7 @@ Time-of-day parameters (`ParamNight` ...) are edited in the text.
 - **Editing:** `fx_set_fields` (null removes a field; `nugget` for FXList nuggets), `fx_set_text`, `fx_nugget` (add, remove, move, duplicate), `fx_create` (copy under a new name), `fx_undo` (undo, redo, revert), `fx_save` (needs `overwrite=true`), `fx_reload`.
 - **Map:** `fx_maps` (maps and factions), `fx_load_map(map, faction)` (waits until the new map is ready).
 - **Direct3D 12:** `fx_render_status` (on/off, what runs, errors, the blocks), `fx_render_chain` (the passes of a chain in run order with the ones that are off at their place, the default order and what is moved from it; switches passes on/off via `Disabled`, reorders, resets to the default order; `auto_inputs` / `connect` give every pass the `Inputs` of its place, like the window's Auto inputs), `fx_render_get`, `fx_render_select` (shows a material in the window, for `fx_capture(with_interface=true)`), `fx_render_set` (`fields`, `params` by name, `text`), `fx_render_create` (pass, chain, material), `fx_render_undo`, `fx_render_save` (needs `overwrite=true`), `fx_render_reload` (shaders).
-- **Playing:** `fx_play` (repeat, height, moving in a circle, on a spawned object with `attach_to`), `fx_select` (as a click in the library: while an effect plays, the selected one plays instead, in the editor as well), `fx_stop` (stop, restart, clear), `fx_time` (pause, step frames, speed for slow motion), `fx_stats` (particle counts, live systems), `fx_center` (preview point and camera; each start of an effect (play, restart, repeat) happens where the camera looks if the camera moved since, unless `fx_play(follow_camera=false)`; what already runs stays), `fx_capture` (game view without the interface), `fx_capture_sequence` (contact sheet of the effect over time).
+- **Playing:** `fx_play` (repeat, height (over water from the water surface unless `above_water=false`; the "or water" box in the editor), moving in a circle, on a spawned object with `attach_to`), `fx_select` (as a click in the library: while an effect plays, the selected one plays instead, in the editor as well), `fx_stop` (stop, restart, clear), `fx_time` (pause, step frames, speed for slow motion), `fx_stats` (particle counts, live systems), `fx_center` (preview point and camera; each start of an effect (play, restart, repeat) happens where the camera looks if the camera moved since, unless `fx_play(follow_camera=false)`; what already runs stays), `fx_capture` (game view without the interface), `fx_capture_sequence` (contact sheet of the effect over time).
 - `fx_command` runs any bridge command of the editor.
 
 ## Checking the editor without MCP
