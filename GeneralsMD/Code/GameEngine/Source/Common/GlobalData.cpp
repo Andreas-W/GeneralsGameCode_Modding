@@ -1031,6 +1031,7 @@ GlobalData::GlobalData()
 	m_systemTimeFontSize = 8;
 	m_gameTimeFontSize = 8;
 	m_playerInfoListFontSize = 8;
+	m_showHudOverlay = TRUE;
 
 	m_showMoneyPerMinute = FALSE;
 	m_allowMoneyPerMinuteForPlayer = FALSE;

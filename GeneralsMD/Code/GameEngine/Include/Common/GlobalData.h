@@ -437,6 +437,7 @@ public:
 	Int m_gameTimeFontSize;
 	// TheSuperHackers @feature L3-M 05/11/2025 allow the player info list font size to be set, a size of zero disables it
 	Int m_playerInfoListFontSize;
+	Bool m_showHudOverlay;	///< draw the network latency, render FPS, system time and game time text; toggled by TOGGLE_HUD_OVERLAY
 
 	// TheSuperHackers @feature L3-M 21/08/2025 toggle the money per minute display, false shows only the original current money
 	Bool m_showMoneyPerMinute;

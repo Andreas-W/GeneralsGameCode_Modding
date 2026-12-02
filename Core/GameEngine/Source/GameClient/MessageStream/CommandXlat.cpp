@@ -3595,6 +3595,16 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 		}
 
 		//-----------------------------------------------------------------------------------------
+		case GameMessage::MSG_META_TOGGLE_HUD_OVERLAY:
+		{
+#if RTS_ZEROHOUR // only the Zero Hour GlobalData has the flag
+			TheWritableGlobalData->m_showHudOverlay = !TheGlobalData->m_showHudOverlay;
+#endif
+			disp = DESTROY_MESSAGE;
+			break;
+		}
+
+		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_TOGGLE_PLAYER_OBSERVER:
 		{
 			if (Player *lookAtPlayer = TheControlBar->getObserverLookAtPlayer())
