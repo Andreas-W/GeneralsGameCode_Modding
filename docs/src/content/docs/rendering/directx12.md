@@ -588,7 +588,7 @@ Object AmericaShipDestroyer
     HullLength = 0            ; world units along the boat, 0 = from its geometry
     HullWidth = 0             ; across, 0 = from its geometry
     MinSpeed = 3              ; world units per second; slower counts as standing
-    MaxSpeed = 40             ; full strength from here
+    MaxSpeed = 20             ; full strength from here
     HullHeight = 0.6          ; crest and trough of the hull at full speed
     HullFoam = 0.5            ; foam around the hull at full speed
     IdleRipple = 0.15         ; the hull while standing

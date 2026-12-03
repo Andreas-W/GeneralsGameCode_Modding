@@ -38,7 +38,7 @@ WaterInteractionClientUpdateModuleData::WaterInteractionClientUpdateModuleData()
 	m_hullLength(0.0f),
 	m_hullWidth(0.0f),
 	m_minSpeed(3.0f / LOGICFRAMES_PER_SECOND),
-	m_maxSpeed(40.0f / LOGICFRAMES_PER_SECOND),
+	m_maxSpeed(20.0f / LOGICFRAMES_PER_SECOND),
 	m_hullHeight(0.6f),
 	m_hullFoam(0.5f),
 	m_idleRipple(0.15f),
