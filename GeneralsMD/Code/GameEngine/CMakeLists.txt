@@ -276,6 +276,7 @@ set(GAMEENGINE_SRC
     Include/GameLogic/Module/BunkerBusterBehavior.h
     Include/GameLogic/Module/CashBountyPower.h
     Include/GameLogic/Module/CashHackSpecialPower.h
+    Include/GameLogic/Module/CaptureBuildingCrateCollide.h
     Include/GameLogic/Module/CaveContain.h
     Include/GameLogic/Module/CheckpointUpdate.h
     Include/GameLogic/Module/ChinookAIUpdate.h
@@ -884,6 +885,7 @@ set(GAMEENGINE_SRC
     Source/GameLogic/Object/Body/StructureBody.cpp
     Source/GameLogic/Object/Body/UndeadBody.cpp
     Source/GameLogic/Object/Collide/CollideModule.cpp
+    Source/GameLogic/Object/Collide/CrateCollide/CaptureBuildingCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/ConvertToCarBombCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/ConvertToHijackedVehicleCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp

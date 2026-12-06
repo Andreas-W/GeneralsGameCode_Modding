@@ -268,6 +268,7 @@
 #include "GameLogic/Module/AdvancedCollide.h"
 #include "GameLogic/Module/SquishCollide.h"
 
+#include "GameLogic/Module/CaptureBuildingCrateCollide.h"
 #include "GameLogic/Module/ConvertToCarBombCrateCollide.h"
 #include "GameLogic/Module/ConvertToHijackedVehicleCrateCollide.h"
 #include "GameLogic/Module/HealCrateCollide.h"
@@ -598,6 +599,7 @@ void ModuleFactory::init()
 	addModule( ShroudCrateCollide );
 	addModule( UnitCrateCollide );
 	addModule( VeterancyCrateCollide );
+	addModule( CaptureBuildingCrateCollide );
 	addModule( ConvertToCarBombCrateCollide );
 	addModule( ConvertToHijackedVehicleCrateCollide );
 	addModule( SabotageCommandCenterCrateCollide );

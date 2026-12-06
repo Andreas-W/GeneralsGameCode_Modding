@@ -1,8 +1,8 @@
 ---
 title: "Collide modules"
-description: "Crate collision, sticky bombs and AdvancedCollide."
+description: "Crate collision, capturing buildings by entering them, sticky bombs and AdvancedCollide."
 status: verified
-verifiedAt: 7cdd826c5
+verifiedAt: d3d3edba8
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/StickyBombCrateCollide.cpp
@@ -10,6 +10,10 @@ sources:
   - GeneralsMD/Code/GameEngine/Include/GameLogic/Module/StickyBombUpdate.h
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Update/StickyBombUpdate.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/AdvancedCollide.cpp
+  - GeneralsMD/Code/GameEngine/Include/GameLogic/Module/CaptureBuildingCrateCollide.h
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CaptureBuildingCrateCollide.cpp
+  - GeneralsMD/Code/GameEngine/Source/Common/RTS/ActionManager.cpp
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp
 sidebar:
   order: 5
 ---
@@ -20,6 +24,46 @@ Added new parameters for all CrateCollide modules:
 
 * `AllowNeutralPlayer = No` - (Crate can be picked up by objects of the neutral player.)
 * `AllowPickAboveTerrain = No` - (Crate can be picked up while it is above the ground. Without it, only `BuildingPickup` structures can pick up a crate in the air.)
+
+## CaptureBuildingCrateCollide
+
+**New in this fork.**
+
+Put it on a unit, like the saboteur's `Sabotage...CrateCollide` modules, to capture a neutral or enemy structure by walking into it. The unit is used up and the structure changes to its owner.
+
+- Hovering a structure it can capture shows the saboteur's cursor (enter aggressively); a right click sends the unit in. A building it only touches on the way is not captured.
+- Structures with `KindOf NO_COLLIDE` (pads such as `TechReinforcementPad`) are captured when the unit reaches their center. This fork fixes the same case for saboteurs, which used to stop on such a building and do nothing.
+- The unit gives the order with its `VoiceEnterHostile` line on enemy structures and `VoiceGarrison` on neutral ones.
+- Command buttons with `Command = SABOTAGE_BUILDING`, and scripts that use them, work with it too.
+- The captured structure cancels and refunds its production and kicks out the units inside it (caves and tunnels keep theirs). Booby traps on it go off first.
+- Allied structures, structures with `KindOf IMMUNE_TO_CAPTURE`, ones under construction or being sold, and undetected stealthed ones are never captured. A garrisonable building with units inside cannot be captured either (it would return to its old owner when they leave).
+- The player who loses the structure hears the EVA event `BuildingStolen` and gets a radar ping. The player who captures it hears `BuildingCaptured` and gets a radar ping at the building.
+
+```ini
+Behavior = CaptureBuildingCrateCollide ModuleTag_Capture
+  CaptureEnemy = Yes               ; Enemy structures can be captured.
+  CaptureNeutral = Yes             ; Structures of players we are neutral to (civilians, the neutral player) can be captured.
+  NeutralRequiresCapturable = Yes  ; Non-enemy structures need KindOf CAPTURABLE, the same rule as the infantry capture power.
+  ;RequiredKindOf / ForbiddenKindOf ; Narrow the structures further (from CrateCollide).
+  ;ExecuteFX = <FXList>             ; Played on the structure when it is captured.
+End
+```
+
+The module sets `BuildingPickup = Yes` and `AllowNeutralPlayer = Yes` itself; leave them out.
+
+`BuildingCaptured` is a new EVA event. It plays nothing until `Eva.ini` has an entry for it:
+
+```ini
+EvaEvent BuildingCaptured
+  Priority = 4
+  TimeBetweenChecksMS = 0
+  ExpirationTimeMS = 5000
+  SideSounds
+    Side = America
+    Sounds = <sound from the audio INI>
+  End
+End
+```
 
 ## StickyBombCrateCollide
 

@@ -176,6 +176,8 @@ enum EvaMessage CPP_11(: Int)
 	  Eva_SuperweaponReady_Ally_Rift_Generator,
 	  Eva_SuperweaponReady_Enemy_Rift_Generator,
 
+	EVA_BuildingCaptured,
+
 	EVA_COUNT,
 	EVA_FIRST = 0,
 };

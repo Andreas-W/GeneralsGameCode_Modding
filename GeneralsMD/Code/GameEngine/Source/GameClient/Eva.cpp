@@ -173,6 +173,8 @@ const char *const TheEvaMessageNames[] =
 	"SUPERWEAPONREADY_ALLY_RIFT_GENERATOR",
 	"SUPERWEAPONREADY_ENEMY_RIFT_GENERATOR",
 
+	"BUILDINGCAPTURED",
+
 	//****************************************************************************
 	//Kris: Don't forget to add another handler below -- it's ghey-ly implemented.
 	//****************************************************************************
@@ -307,6 +309,8 @@ const ShouldPlayFunc Eva::s_shouldPlayFuncs[] =
   Eva::shouldPlayGenericHandler,
   Eva::shouldPlayGenericHandler,
   Eva::shouldPlayGenericHandler,
+
+	Eva::shouldPlayGenericHandler, // BUILDINGCAPTURED
 };
 
 

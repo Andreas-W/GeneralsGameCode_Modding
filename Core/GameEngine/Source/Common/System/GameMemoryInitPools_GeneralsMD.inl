@@ -300,6 +300,7 @@ static PoolSizeRec PoolSizes[] =
 	{ "UnpauseSpecialPowerUpgrade", 32, 32 },
 	{ "VeterancyCrateCollide", 32, 32 },
 	{ "VeterancyGainCreate", 512, 128 },
+	{ "CaptureBuildingCrateCollide", 32, 32 },
 	{ "ConvertToCarBombCrateCollide", 256, 128 },
 	{ "ConvertToHijackedVehicleCrateCollide", 256, 128 },
 	{ "SabotageCommandCenterCrateCollide", 256, 128 },

@@ -978,9 +978,10 @@ Bool ActionManager::canSabotageBuilding( const Object *obj, const Object *object
 		return FALSE;
 	}
 
+	// Never allies. Enemy or neutral is up to the collide module: the Sabotage modules take
+	// only enemies, CaptureBuildingCrateCollide neutral structures too.
 	Relationship r = obj->getRelationship(objectToSabotage);
-	//Only sabotage enemy objects
-	if( r != ENEMIES )
+	if( r == ALLIES )
 	{
 		return FALSE;
 	}

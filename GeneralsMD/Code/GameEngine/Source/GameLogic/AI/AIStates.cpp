@@ -6755,6 +6755,13 @@ StateReturnType AIEnterState::update()
 					{
 						contain->addToContain(obj);
 					}
+					else if (goal->isKindOf(KINDOF_NO_COLLIDE))
+					{
+						// The partition manager never reports collisions with NO_COLLIDE objects, so units
+						// that act by colliding with their target (saboteurs, CaptureBuildingCrateCollide)
+						// would stand on it and do nothing. Collide with it ourselves.
+						obj->onCollide(goal, obj->getPosition(), nullptr);
+					}
 				}
 			}
 		}
