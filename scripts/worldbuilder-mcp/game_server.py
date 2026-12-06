@@ -328,6 +328,13 @@ def orders_guard(ids: list[int], target: int | None = None, x: float | None = No
 
 
 @mcp.tool()
+def orders_enter(ids: list[int], target: int) -> dict:
+    """Orders units to enter an object, like a right click on it: garrison a building, board a transport,
+    or, for units with such modules, hijack a vehicle, sabotage or capture a building."""
+    return game.call("orders.enter", ids=ids, target=target)
+
+
+@mcp.tool()
 def orders_sell(ids: list[int]) -> dict:
     """Sells structures."""
     return game.call("orders.sell", ids=ids)

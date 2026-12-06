@@ -65,6 +65,7 @@ def main() -> int:
     parser.add_argument("--map", default="armed neighbors")
     parser.add_argument("--faction", default="FactionAmerica")
     parser.add_argument("--unit", default="AmericaVehicleHumvee")
+    parser.add_argument("--infantry", default="AmericaInfantryRanger", help="infantry that can board --unit")
     parser.add_argument("--windowed", action="store_true")
     options = parser.parse_args()
 
@@ -120,6 +121,12 @@ def main() -> int:
         check(moved["position"]["x"] > unit["position"]["x"] + 20, f"unit moved toward the target (x {moved['position']['x']:.0f})")
         bridge.call("orders.stop", ids=spawned)
         step(bridge, 2)
+        rider = bridge.call("objects.spawn", template=options.infantry, x=moved["position"]["x"] - 40,
+                            y=moved["position"]["y"])["ids"]
+        bridge.call("orders.enter", ids=rider, target=spawned[0])
+        step(bridge, 150)
+        boarded = bridge.call("objects.get", ids=rider, sections=[])["objects"][0]
+        check(boarded.get("contained_by") == spawned[0], f"{options.infantry} entered {options.unit}")
 
         print("scripts")
         flags = bridge.call("scripts.flags", set={"McpSmokeTestFlag": True}, contains="McpSmokeTest")["flags"]
