@@ -2,7 +2,7 @@
 title: "ObjectCreationList.ini"
 description: "New OCL nuggets and fields."
 status: verified
-verifiedAt: 7cdd826c5
+verifiedAt: 8c4502b32
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/ObjectCreationList.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/DeliverPayloadAIUpdate.cpp
@@ -30,6 +30,7 @@ Added parameters to `CreateDebris` nuggets so that created debris reacts when it
 ## New Disposition Flags
 
 * `ALIGN_Z_UP` - (Used in combination with `LIKE_EXISTING`: the created object takes over only the caller's facing, not its full tilt/roll, so its Z axis stays pointing up.)
+* `KEEP_HEIGHT` - (Used in combination with `LIKE_EXISTING`: the created object stays at the caller's height and is not allowed to fall. Without it, a created `STRUCTURE` is dropped to the ground and the terrain under it is flattened (lowered); with it, the structure keeps its height and the terrain is left alone. Use it to respawn tech buildings placed above the ground, e.g. an oil rig at height 50, in both OCLs of the respawn chain.)
 
 ## DeliverPayload
 

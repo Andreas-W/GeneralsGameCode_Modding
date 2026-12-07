@@ -716,7 +716,8 @@ enum DebrisDisposition CPP_11(: Int)
 	FLOATING								= 0x00000040,
 	INHERIT_VELOCITY				= 0x00000080,
 	WHIRLING								= 0x00000100,
-	ALIGN_Z_UP							= 0x00000200
+	ALIGN_Z_UP							= 0x00000200,
+	KEEP_HEIGHT							= 0x00000400
 };
 
 static const char* const DebrisDispositionNames[] =
@@ -731,6 +732,7 @@ static const char* const DebrisDispositionNames[] =
 	"INHERIT_VELOCITY",
 	"WHIRLING",
 	"ALIGN_Z_UP",
+	"KEEP_HEIGHT",
 	nullptr
 };
 
@@ -1114,7 +1116,10 @@ protected:
 			}
 			obj->setPosition(&chunkPos);
 
-			if (sourceObj && sourceObj->isAboveTerrain())
+			// KEEP_HEIGHT: stay at the source's height, e.g. a structure respawned on an elevated spot.
+			const Bool keepHeight = BitIsSet(m_disposition, KEEP_HEIGHT);
+
+			if (!keepHeight && sourceObj && sourceObj->isAboveTerrain())
 			{
 				PhysicsBehavior* physics = obj->getPhysics();
 				if (physics)
@@ -1127,11 +1132,14 @@ protected:
       // but, since it is a building... lets stamp it down in the pathfind map, here.
       if ( obj->isKindOf( KINDOF_STRUCTURE ) )
       {
-	      // Flatten the terrain underneath the object, then adjust to the flattened height. jba.
-	      TheTerrainLogic->flattenTerrain(obj);
-	      Coord3D adjustedPos = *obj->getPosition();
-	      adjustedPos.z = TheTerrainLogic->getGroundHeight(pos->x, pos->y);
-	      obj->setPosition(&adjustedPos);
+	      if (!keepHeight)
+	      {
+		      // Flatten the terrain underneath the object, then adjust to the flattened height. jba.
+		      TheTerrainLogic->flattenTerrain(obj);
+		      Coord3D adjustedPos = *obj->getPosition();
+		      adjustedPos.z = TheTerrainLogic->getGroundHeight(pos->x, pos->y);
+		      obj->setPosition(&adjustedPos);
+	      }
 	      // Note - very important that we add to map AFTER we flatten terrain. jba.
 	      TheAI->pathfinder()->addObjectToPathfindMap( obj );
 
