@@ -335,6 +335,13 @@ def orders_enter(ids: list[int], target: int) -> dict:
 
 
 @mcp.tool()
+def orders_repair(ids: list[int], target: int) -> dict:
+    """Orders units to repair a structure, like a right click with the repair cursor: dozers and workers,
+    or units that repair a structure by entering it (RepairBuildingCrateCollide)."""
+    return game.call("orders.repair", ids=ids, target=target)
+
+
+@mcp.tool()
 def orders_sell(ids: list[int]) -> dict:
     """Sells structures."""
     return game.call("orders.sell", ids=ids)

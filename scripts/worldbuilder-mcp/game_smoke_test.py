@@ -66,6 +66,8 @@ def main() -> int:
     parser.add_argument("--faction", default="FactionAmerica")
     parser.add_argument("--unit", default="AmericaVehicleHumvee")
     parser.add_argument("--infantry", default="AmericaInfantryRanger", help="infantry that can board --unit")
+    parser.add_argument("--dozer", default="AmericaVehicleDozer")
+    parser.add_argument("--structure", default="AmericaBarracks", help="structure the --dozer repairs")
     parser.add_argument("--windowed", action="store_true")
     options = parser.parse_args()
 
@@ -127,6 +129,15 @@ def main() -> int:
         step(bridge, 150)
         boarded = bridge.call("objects.get", ids=rider, sections=[])["objects"][0]
         check(boarded.get("contained_by") == spawned[0], f"{options.infantry} entered {options.unit}")
+        building = bridge.call("objects.spawn", template=options.structure, x=500, y=800)["ids"]
+        bridge.call("objects.set", ids=building, health_percent=30)
+        dozer = bridge.call("objects.spawn", template=options.dozer, x=380, y=800)["ids"]
+        damaged = bridge.call("objects.get", ids=building, sections=[])["objects"][0]
+        bridge.call("orders.repair", ids=dozer, target=building[0])
+        step(bridge, 300)
+        repaired = bridge.call("objects.get", ids=building, sections=[])["objects"][0]
+        check(repaired["health"] > damaged["health"] + 1,
+              f"{options.dozer} repaired {options.structure} ({damaged['health']:.0f} -> {repaired['health']:.0f})")
 
         print("scripts")
         flags = bridge.call("scripts.flags", set={"McpSmokeTestFlag": True}, contains="McpSmokeTest")["flags"]

@@ -156,6 +156,16 @@ McpJson cmdEnter(const McpJson &args)
 	return queued(objects);
 }
 
+McpJson cmdRepair(const McpJson &args)
+{
+	std::vector<Object *> objects;
+	gameMcpRequireObjects(args, objects);
+	Object *target = gameMcpRequireObject(gameMcpArgInt(args, "target"));
+	GameMessage *msg = appendOrder(GameMessage::MSG_DO_REPAIR, selectObjects(objects));
+	msg->appendObjectIDArgument(target->getID());
+	return queued(objects);
+}
+
 McpJson cmdSell(const McpJson &args)
 {
 	std::vector<Object *> objects;
@@ -282,6 +292,8 @@ void gameMcpRegisterOrderCommands()
 	gameMcpRegisterCommand("orders.guard", cmdGuard, "{ids, target | x, y, mode=0} Guards an object or position (mode 0 normal, 1 without pursuit, 2 flying units only).");
 	gameMcpRegisterCommand("orders.enter", cmdEnter,
 		"{ids, target} Enters an object, like a right click on it: garrison, board a transport, hijack, sabotage or capture a building.");
+	gameMcpRegisterCommand("orders.repair", cmdRepair,
+		"{ids, target} Repairs a structure, like a right click with the repair cursor: dozers and workers, or units that repair by entering it.");
 	gameMcpRegisterCommand("orders.sell", cmdSell, "{ids} Sells structures.");
 	gameMcpRegisterCommand("orders.build", cmdBuild, "{dozer, template, x, y, angle=0} A dozer or worker builds a structure.");
 	gameMcpRegisterCommand("orders.produce", cmdProduce, "{factory, template, count=1} Queues units in a production building.");
