@@ -406,6 +406,7 @@ set(GAMEENGINE_SRC
     Include/GameLogic/Module/RailroadGuideAIUpdate.h
     Include/GameLogic/Module/RebuildHoleBehavior.h
     Include/GameLogic/Module/RebuildHoleExposeDie.h
+    Include/GameLogic/Module/RepairBuildingCrateCollide.h
     Include/GameLogic/Module/RepairDockUpdate.h
     Include/GameLogic/Module/ReplaceObjectUpgrade.h
     Include/GameLogic/Module/RiderChangeContain.h
@@ -891,6 +892,7 @@ set(GAMEENGINE_SRC
     Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/HealCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/MoneyCrateCollide.cpp
+    Source/GameLogic/Object/Collide/CrateCollide/RepairBuildingCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/SabotageCommandCenterCrateCollide.cpp
     Source/GameLogic/Object/Collide/CrateCollide/SabotageFakeBuilding.cpp
     Source/GameLogic/Object/Collide/CrateCollide/SabotageInternetCenterCrateCollide.cpp

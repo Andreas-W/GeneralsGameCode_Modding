@@ -55,6 +55,7 @@
 #include "GameLogic/Module/DozerAIUpdate.h"
 #include "GameLogic/Module/RailroadGuideAIUpdate.h"
 #include "GameLogic/Module/RailedTransportDockUpdate.h"
+#include "GameLogic/Module/RepairBuildingCrateCollide.h"
 #include "GameLogic/Module/SpawnBehavior.h"
 #include "GameLogic/Module/SupplyTruckAIUpdate.h"
 #include "GameLogic/Module/SupplyCenterDockUpdate.h"
@@ -430,8 +431,8 @@ Bool ActionManager::canRepairObject( const Object *obj, const Object *objectToRe
 	if( objectToRepair->isKindOf( KINDOF_REBUILD_HOLE ) == TRUE )
 		return FALSE;
 
-	// only Dozers can go repair things
-	if( obj->isKindOf( KINDOF_DOZER ) == FALSE )
+	// only Dozers can go repair things, and units that repair a structure by entering it
+	if( obj->isKindOf( KINDOF_DOZER ) == FALSE && !RepairBuildingCrateCollide::canRepairByEntering( obj, objectToRepair ) )
 		return FALSE;
 
 	// dozers can only repair buildings

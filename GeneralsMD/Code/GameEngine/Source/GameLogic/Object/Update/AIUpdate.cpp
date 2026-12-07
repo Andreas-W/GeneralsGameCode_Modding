@@ -63,6 +63,7 @@
 #include "GameLogic/Module/DeliverPayloadAIUpdate.h"
 #include "GameLogic/Module/HackInternetAIUpdate.h"
 #include "GameLogic/Module/HordeUpdate.h"
+#include "GameLogic/Module/RepairBuildingCrateCollide.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/PolygonTrigger.h"
@@ -4024,7 +4025,10 @@ void AIUpdateInterface::privateAttackArea( const PolygonTrigger *areaToGuard, Co
 void AIUpdateInterface::privateRepair( Object *obj, CommandSourceType cmdSource )
 {
 
-	// there is no "default" way for generic objects to repair each other
+	// there is no "default" way for generic objects to repair each other,
+	// except for units that repair a structure by entering it
+	if( RepairBuildingCrateCollide::canRepairByEntering( getObject(), obj ) )
+		privateEnter( obj, cmdSource );
 
 }
 

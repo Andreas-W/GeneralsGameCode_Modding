@@ -1,8 +1,8 @@
 ---
 title: "Collide modules"
-description: "Crate collision, capturing buildings by entering them, sticky bombs and AdvancedCollide."
+description: "Crate collision, capturing and repairing buildings by entering them, sticky bombs and AdvancedCollide."
 status: verified
-verifiedAt: d3d3edba8
+verifiedAt: 8c4502b32
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CrateCollide.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/StickyBombCrateCollide.cpp
@@ -14,6 +14,9 @@ sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/CaptureBuildingCrateCollide.cpp
   - GeneralsMD/Code/GameEngine/Source/Common/RTS/ActionManager.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/AI/AIStates.cpp
+  - GeneralsMD/Code/GameEngine/Include/GameLogic/Module/RepairBuildingCrateCollide.h
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/RepairBuildingCrateCollide.cpp
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate.cpp
 sidebar:
   order: 5
 ---
@@ -64,6 +67,31 @@ EvaEvent BuildingCaptured
   End
 End
 ```
+
+## RepairBuildingCrateCollide
+
+**New in this fork.**
+
+Put it on a unit to repair a damaged structure by walking into it. The unit is used up.
+
+- It repairs its own and allied structures and structures of players it is neutral to (civilian buildings, also ones without `KindOf CAPTURABLE`). Never enemy structures.
+- Hovering a damaged structure it can repair shows the dozer's repair cursor; a right click sends the unit in with its `VoiceRepair` line. An enter order works too. A building it only touches on the way is not repaired.
+- Structures at full health, under construction, being sold and rebuild holes are refused.
+- Entering a bridge tower repairs the bridge. A destroyed bridge comes back only when a tower is at full health, so the tower of a destroyed bridge is always repaired fully, whatever the amount. This works only for bridges whose `BridgeBehavior` has `Restoreable = Yes`: on other bridges the towers die with the bridge. Players can only click towers with `KindOf SELECTABLE`.
+- With [`CaptureBuildingCrateCollide`](#capturebuildingcratecollide) on the same unit, capturing comes first: a structure it can capture shows the capture cursor and is captured instead of repaired. The order of the modules in the INI does not matter.
+
+```ini
+Behavior = RepairBuildingCrateCollide ModuleTag_Repair
+  RepairAllies = Yes      ; Our own and allied structures can be repaired.
+  RepairNeutral = Yes     ; Structures of players we are neutral to (civilians, the neutral player) can be repaired.
+  RepairAmount = 0        ; Health restored.
+  RepairPercent = 0%      ; Share of the structure's maximum health restored, added to RepairAmount.
+  ;RequiredKindOf / ForbiddenKindOf ; Narrow the structures further (from CrateCollide).
+  ;ExecuteFX = <FXList>             ; Played on the structure when it is repaired.
+End
+```
+
+`RepairAmount` and `RepairPercent` add up. With neither, the structure is fully repaired. The module sets `BuildingPickup = Yes` and `AllowNeutralPlayer = Yes` itself; leave them out.
 
 ## StickyBombCrateCollide
 

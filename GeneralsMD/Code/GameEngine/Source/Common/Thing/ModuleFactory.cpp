@@ -273,6 +273,7 @@
 #include "GameLogic/Module/ConvertToHijackedVehicleCrateCollide.h"
 #include "GameLogic/Module/HealCrateCollide.h"
 #include "GameLogic/Module/MoneyCrateCollide.h"
+#include "GameLogic/Module/RepairBuildingCrateCollide.h"
 #include "GameLogic/Module/SabotageCommandCenterCrateCollide.h"
 #include "GameLogic/Module/SabotageFakeBuildingCrateCollide.h"
 #include "GameLogic/Module/SabotageInternetCenterCrateCollide.h"
@@ -602,6 +603,7 @@ void ModuleFactory::init()
 	addModule( CaptureBuildingCrateCollide );
 	addModule( ConvertToCarBombCrateCollide );
 	addModule( ConvertToHijackedVehicleCrateCollide );
+	addModule( RepairBuildingCrateCollide );
 	addModule( SabotageCommandCenterCrateCollide );
 	addModule( SabotageFakeBuildingCrateCollide );
 	addModule( SabotageInternetCenterCrateCollide );

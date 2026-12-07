@@ -303,6 +303,7 @@ static PoolSizeRec PoolSizes[] =
 	{ "CaptureBuildingCrateCollide", 32, 32 },
 	{ "ConvertToCarBombCrateCollide", 256, 128 },
 	{ "ConvertToHijackedVehicleCrateCollide", 256, 128 },
+	{ "RepairBuildingCrateCollide", 32, 32 },
 	{ "SabotageCommandCenterCrateCollide", 256, 128 },
 	{ "SabotageFakeBuildingCrateCollide", 256, 128 },
 	{ "SabotageInternetCenterCrateCollide", 256, 128 },
