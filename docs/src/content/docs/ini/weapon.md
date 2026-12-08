@@ -2,7 +2,7 @@
 title: "Weapon.ini"
 description: "New Weapon fields and WeaponExtend."
 status: verified
-verifiedAt: 7cdd826c5
+verifiedAt: ec4eb57dd
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Weapon.cpp
   - GeneralsMD/Code/GameEngine/Include/GameLogic/Weapon.h
@@ -30,7 +30,7 @@ Added new weapon parameters to tweak ScatterTargets
 
 * `ScatterTargetResetRecenter = No` - (When scatter targets are reset, with only a portion of the clip remaining, choose targets in the center of the list of ScatterTargets. This is recommended for "sweeping" targets that form a line on both sides of the main target.)
 
-* `ScatterOnWaterSurface = <GameData WeaponScatterOnWaterSurfaceDefault>` - (Scattered shots (ScatterRadius and ScatterTargets) aim at the water surface where it is above the terrain, instead of at the terrain under the water. The default comes from `WeaponScatterOnWaterSurfaceDefault` in GameData.ini, which is `No` unless set.)
+* `ScatterOnWaterSurface = <GameData WeaponScatterOnWaterSurfaceDefault>` - (Scattered shots (ScatterRadius and ScatterTargets) aim at the water surface where it is above the terrain, instead of at the terrain under the water. It also applies to the leftover shots of a [ScatterShotUpdate](/GeneralsGameCode_Modding/modules/projectiles-and-lasers/#scattershotupdate) that uses this weapon. The default comes from `WeaponScatterOnWaterSurfaceDefault` in GameData.ini, which is `No` unless set.)
 
 These features can be used to e.g. fire a laser in a line, or create strafing runs for aircraft, by using a linear pattern with ScatterTargetAligned=Yes and ScatterTargetRandomOrder=No
 

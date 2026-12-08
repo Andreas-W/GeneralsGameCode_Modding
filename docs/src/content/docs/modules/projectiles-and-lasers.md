@@ -2,7 +2,7 @@
 title: "Projectile and laser modules"
 description: "Missiles, projectiles, scatter shots and lasers."
 status: verified
-verifiedAt: 7cdd826c5
+verifiedAt: ec4eb57dd
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/MissileAIUpdate.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Behavior/DumbProjectileBehavior.cpp
@@ -91,7 +91,7 @@ Parameters:
 * `MaxShotsPerTarget` = &lt;integer&gt; - (default = 0; How many shots to fire at *each* target. 0 = randomly attack ground only; 1 = attack each target once; >1 when each target was attacked once, start from the beginning)
 * `PreferSimilarTargets` = &lt;bool&gt; - (default = No; Only pick air targets if the main target object is airborne, only ground targets otherwise)
 * `PreferNearestTargets` = &lt;bool&gt; - (default = No; Prefer targets closest to the original target; Otherwise choose in no particular order)
-* `NoTargetsScatterRadius` = &lt;decimal&gt; - (default = 0; Shots left over after all targets were picked are fired at the ground at a random point within this radius around the target)
+* `NoTargetsScatterRadius` = &lt;decimal&gt; - (default = 0; Shots left over after all targets were picked are fired at the ground at a random point within this radius around the target. When `Weapon` has `ScatterOnWaterSurface`, these shots aim at the water surface where there is water, instead of at the terrain under it)
 * `NoTargetsScatterMinRadius` = &lt;decimal&gt; - (default = see source; Minimum radius for those ground shots)
 * `NoTargetsScatterMaxAngle` = &lt;degrees&gt; - (default = see source; If greater than 0, ground shots are only placed within this angle to either side of the projectile's facing; otherwise in any direction)
 * `AttackGroundWhenNoTargets` = &lt;bool&gt; - (default = Yes; Meant to stop leftover shots from firing at the ground when set to No. **Currently not read by the code**: leftover shots are always fired at the ground.)

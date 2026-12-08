@@ -1173,8 +1173,11 @@ UnsignedInt WeaponTemplate::fireWeaponTemplate
 		if (targetLayer == LAYER_GROUND && firingWeapon->getTemplate()->isScatterOnWaterSurface()) {
 				Real waterZ;
 				Real terrainZ;
-				TheTerrainLogic->isUnderwater(projectileDestination.x, projectileDestination.y, &waterZ, &terrainZ);
-				projectileDestination.z = std::max(waterZ, terrainZ);
+				// waterZ is only set where there is water
+				if (TheTerrainLogic->isUnderwater(projectileDestination.x, projectileDestination.y, &waterZ, &terrainZ))
+					projectileDestination.z = waterZ;
+				else
+					projectileDestination.z = terrainZ;
 		}
 		else {
 			projectileDestination.z = TheTerrainLogic->getLayerHeight(projectileDestination.x, projectileDestination.y, targetLayer);
@@ -3364,8 +3367,11 @@ Bool Weapon::privateFireWeapon(
 			if (m_template->isScatterOnWaterSurface()) {
 				Real waterZ;
 				Real terrainZ;
-				TheTerrainLogic->isUnderwater(targetPos.x, targetPos.y, &waterZ, &terrainZ);
-				targetPos.z = std::max(waterZ, terrainZ);
+				// waterZ is only set where there is water
+				if (TheTerrainLogic->isUnderwater(targetPos.x, targetPos.y, &waterZ, &terrainZ))
+					targetPos.z = waterZ;
+				else
+					targetPos.z = terrainZ;
 			}
 			else {
 				targetPos.z = TheTerrainLogic->getGroundHeight(targetPos.x, targetPos.y);

@@ -429,7 +429,20 @@ void ScatterShotUpdate::triggerScatterShot(void)
 
 		targetPos.x += firingOffset.x;
 		targetPos.y += firingOffset.y;
-		targetPos.z = TheTerrainLogic->getGroundHeight(targetPos.x, targetPos.y);
+
+		// Honor the scatter weapon's ScatterOnWaterSurface, like the weapon's own scatter does
+		if (m_weapon->getTemplate()->isScatterOnWaterSurface()) {
+			Real waterZ;
+			Real terrainZ;
+			// waterZ is only set where there is water
+			if (TheTerrainLogic->isUnderwater(targetPos.x, targetPos.y, &waterZ, &terrainZ))
+				targetPos.z = waterZ;
+			else
+				targetPos.z = terrainZ;
+		}
+		else {
+			targetPos.z = TheTerrainLogic->getGroundHeight(targetPos.x, targetPos.y);
+		}
 
 		const Coord3D* constTargetPos = &targetPos;
 
