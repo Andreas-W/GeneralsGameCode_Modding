@@ -2,7 +2,7 @@
 title: "Projectile and laser modules"
 description: "Missiles, projectiles, scatter shots and lasers."
 status: verified
-verifiedAt: ec4eb57dd
+verifiedAt: 42765107d
 sources:
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Update/AIUpdate/MissileAIUpdate.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Behavior/DumbProjectileBehavior.cpp
@@ -101,6 +101,7 @@ Parameters:
 * `TriggerDistancePercent` = &lt;percent&gt; - (default = 0%; Meant to trigger at a share of the distance to the target. The current code triggers when the remaining distance divided by the start distance is *greater* than this value, which is already true right after launch for any value below 100%. Test before relying on it.)
 * `TriggerLifetime` = &lt;integer&gt; - (default = 0; Time in ms after the projectile was launched (or the object created) to trigger the scatter shot. 0 = no limit.)
 * `TriggerOnImpact` = &lt;bool&gt; - (default = No; Trigger scatter shot when the projectile dies by detonating.)
+* `TriggerOnWaterImpact` = &lt;bool&gt; - (default = No; Trigger scatter shot when the object passes through a water surface from above, e.g. for a bomb that turns into a torpedo. Does nothing over land, or when the object was launched below the surface.)
 * `TriggerInstantly` = &lt;bool&gt; - (default = No; Trigger scatter shot instantly after the projectile was launched)
 * `StayAliveAfterTrigger` = &lt;bool&gt; - (default = No; The original weapon's projectile will stay alive after the scatter shot was triggered.)
 * `TriggeredDeathType` = &lt;DeathType&gt; - (default = NORMAL; The death type to use for the projectile object when the scatter shot is triggered.)
@@ -108,6 +109,7 @@ Parameters:
 
 **Notes:**
 - The weapon used for the scatter shot needs to have a clip size large enough to fire all shots.
+- With `TriggerOnWaterImpact`, leave `WATER` out of the `ProjectileCollidesWith` of the weapon that fires the projectile. Otherwise the projectile detonates at the surface before it can trigger; use `TriggerOnImpact` in that case.
 - When picking targets for the scatter shots, they need to be viable targets for the weapon's damage type.
 - When the original weapon targets an object, that original target is picked first for one shot, unless `AvoidOriginalTargetObject = Yes`, `TargetMinRadius` is set or `MaxShotsPerTarget = 0`.
 - The projectile takes over the launcher's weapon bonus conditions, so the scatter shots get the shooter's weapon bonuses.
@@ -122,6 +124,18 @@ Parameters:
     NoTargetsScatterRadius = 60.0   ; If no targets, scatter randomly in 60 radius
     MaxShotsPerTarget = 1       ; Fire at each targets once. If we have more than 5 targets, hit the ground randomly
     TriggerDistanceToTarget = 150.0   ; Trigger at this distance to target
+  End
+```
+
+A bomb that releases a torpedo when it hits the water:
+```ini
+  Behavior = ScatterShotUpdate ModuleTag_Scatter
+    Weapon = MyTorpedoWeapon    ; its projectile is a MissileAIUpdate with IsTorpedo = Yes
+    NumShots = 1
+    MaxShotsPerTarget = 1       ; Fire at the bomb's target, not only at a random point near it
+    TargetSearchRadius = 25.0
+    NoTargetsScatterRadius = 25.0
+    TriggerOnWaterImpact = Yes
   End
 ```
 

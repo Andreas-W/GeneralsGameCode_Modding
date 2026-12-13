@@ -65,6 +65,7 @@ ScatterShotUpdateModuleData::ScatterShotUpdateModuleData()
 	m_triggerDistancePercent = 0;
 	m_triggerLifetime = 0;
 	m_triggerOnImpact = false;
+	m_triggerOnWaterImpact = false;
 	m_triggerInstantly = false;
 	m_stayAliveAfterTrigger = false;
 
@@ -97,6 +98,7 @@ ScatterShotUpdateModuleData::ScatterShotUpdateModuleData()
 		{ "TriggerDistancePercent", INI::parsePercentToReal, NULL, offsetof(ScatterShotUpdateModuleData, m_triggerDistancePercent) },
 		{ "TriggerLifetime", INI::parseDurationUnsignedInt, NULL, offsetof(ScatterShotUpdateModuleData, m_triggerLifetime) },
 		{ "TriggerOnImpact", INI::parseBool, NULL, offsetof(ScatterShotUpdateModuleData, m_triggerOnImpact) },
+		{ "TriggerOnWaterImpact", INI::parseBool, NULL, offsetof(ScatterShotUpdateModuleData, m_triggerOnWaterImpact) },
 		{ "TriggerInstantly", INI::parseBool, NULL, offsetof(ScatterShotUpdateModuleData, m_triggerInstantly) },
 
 		{ "StayAliveAfterTrigger", INI::parseBool, NULL, offsetof(ScatterShotUpdateModuleData, m_stayAliveAfterTrigger) },
@@ -129,13 +131,15 @@ ScatterShotUpdate::ScatterShotUpdate(Thing* thing, const ModuleData* moduleData)
 		m_weapon->loadAmmoNow(getObject());
 	}
 
-	m_goalObj = NULL;
+	m_goalObjID = INVALID_ID;
+	m_prevTargetID = INVALID_ID;
 	//m_goalPos.clear();
 
 	m_totalTargetDistance = 0;
 
 	m_hasTriggered = false;
 	m_isInitialized = false;
+	m_wasAboveWater = false;
 
 }
 
@@ -145,7 +149,6 @@ ScatterShotUpdate::~ScatterShotUpdate(void)
 {
 	if (m_weapon)
 		deleteInstance(m_weapon);
-	m_goalObj = NULL;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -169,7 +172,8 @@ UpdateSleepTime ScatterShotUpdate::update(void)
 				m_goalPos.y = pos->y;
 				m_goalPos.z = pos->z;
 
-				m_goalObj = pui->getTargetObject();
+				const Object* goalObj = pui->getTargetObject();
+				m_goalObjID = goalObj ? goalObj->getID() : INVALID_ID;
 
 				//m_weapon->setBonusRefObjID(pui->projectileGetLauncherID());
 
@@ -191,8 +195,8 @@ UpdateSleepTime ScatterShotUpdate::update(void)
 						Module* mod = mod = launcher->findUpdateModule(ssu_key);
 						if (mod) {
 							ScatterShotUpdate* ssu = (ScatterShotUpdate*)mod;
-							if (ssu->m_goalObj != NULL) {
-								m_prevTargetID = ssu->m_goalObj->getID();
+							if (ssu->m_goalObjID != INVALID_ID) {
+								m_prevTargetID = ssu->m_goalObjID;
 								DEBUG_LOG((">>> SSU CHAIN GET PREV TARGET = %d", m_prevTargetID));
 							}
 							else {
@@ -229,6 +233,10 @@ UpdateSleepTime ScatterShotUpdate::update(void)
 		return UPDATE_SLEEP_FOREVER;
 	}
 
+	// Remember where the target was last, in case it is destroyed before we trigger
+	if (const Object* goalObj = getGoalObject())
+		m_goalPos = *goalObj->getPosition();
+
 	// Our projectile has already detonated and only lingers for its trail (DumbProjectile KillSelfDelay); don't trigger anymore.
 	if (getObject()->isKindOf(KINDOF_PROJECTILE)) {
 		const ProjectileUpdateInterface* pui = getObject()->getProjectileUpdateInterface();
@@ -248,6 +256,20 @@ UpdateSleepTime ScatterShotUpdate::update(void)
 			data->m_triggerLifetime, TheGameLogic->getFrame(), m_initialDelayFrame));*/
 		triggerScatterShot();
 		return UPDATE_SLEEP_NONE;
+	}
+
+	// Water surface Trigger
+	if (data->m_triggerOnWaterImpact) {
+		// Only coming from above counts, so something launched below the surface doesn't trigger
+		const Bool isBelowWater = getObject()->isBelowWater();
+		const Bool hitWater = m_wasAboveWater && isBelowWater;
+		m_wasAboveWater = !isBelowWater;
+
+		// Physics runs before us: a projectile that collides with WATER has already detonated this frame
+		if (hitWater && !getObject()->isEffectivelyDead() && !getObject()->isDestroyed()) {
+			triggerScatterShot();
+			return UPDATE_SLEEP_NONE;
+		}
 	}
 
 	// Distance to target Trigger
@@ -290,9 +312,10 @@ void ScatterShotUpdate::triggerScatterShot(void)
 
 	const ScatterShotUpdateModuleData* data = getScatterShotUpdateModuleData();
 
+	Object* goalObj = getGoalObject();
 	const Coord3D* pos;
-	if (m_goalObj != NULL) {
-		pos = m_goalObj->getPosition();
+	if (goalObj != NULL) {
+		pos = goalObj->getPosition();
 	}
 	else {
 		pos = &m_goalPos;
@@ -327,10 +350,10 @@ void ScatterShotUpdate::triggerScatterShot(void)
 	if (!data->m_avoidOriginalTarget) {
 		// We always try to fire at the Original weapon's target first
 		if (shotsLeftPerTarget > 0 && shotsLeft > 0 && data->m_targetMinRadius <= 0) {
-			if ((m_goalObj) && isValidTarget(m_goalObj)) {
+			if (goalObj && isValidTarget(goalObj)) {
 				// DEBUG_LOG((">>> SSU - fireWeapon at target Obj\n"));
-				m_weapon->fireWeapon(getObject(), m_goalObj);
-				// Bool status = m_weapon->fireWeapon(getObject(), m_goalObj);
+				m_weapon->fireWeapon(getObject(), goalObj);
+				// Bool status = m_weapon->fireWeapon(getObject(), goalObj);
 				// DEBUG_LOG((">>> SSU - fireWeapon success = %s\n", status ? "true" : "false"));
 				//m_weapon->loadAmmoNow(getObject());
 				//weaponSet.reloadAllAmmo(getObject(), true);
@@ -358,8 +381,8 @@ void ScatterShotUpdate::triggerScatterShot(void)
 		filters[numFilters++] = &filterAlive;
 		filters[numFilters++] = &filterMapStatus;
 		// if preferSimilar is set, we either get ONLY AIR, or ONLY GROUND targets
-		if (data->m_preferSimilarTargets && m_goalObj != NULL) {
-			if (m_goalObj->isAirborneTarget()) {
+		if (data->m_preferSimilarTargets && goalObj != NULL) {
+			if (goalObj->isAirborneTarget()) {
 				PartitionFilterAcceptByObjectStatus	filterStatus(MAKE_OBJECT_STATUS_MASK(OBJECT_STATUS_AIRBORNE_TARGET), OBJECT_STATUS_MASK_NONE);
 				filters[numFilters++] = &filterStatus;
 			}
@@ -381,7 +404,7 @@ void ScatterShotUpdate::triggerScatterShot(void)
 			{
 				if (shotsLeft == 0) break;
 
-				if (obj == m_goalObj && mainTargetShot) continue;
+				if (obj == goalObj && mainTargetShot) continue;
 
 				if (data->m_avoidPrevTarget && m_prevTargetID != INVALID_ID && m_prevTargetID == obj->getID()) continue;
 
@@ -476,11 +499,18 @@ void ScatterShotUpdate::triggerScatterShot(void)
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
+Object* ScatterShotUpdate::getGoalObject(void) const {
+	return m_goalObjID != INVALID_ID ? TheGameLogic->findObjectByID(m_goalObjID) : NULL;
+}
+
+// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 Real ScatterShotUpdate::getTargetDistance(void) const {
 	Coord3D goal;
+	const Object* goalObj = getGoalObject();
 	Coord3D pos = *getObject()->getPosition();
-	if (m_goalObj != NULL) {
-		goal = *m_goalObj->getPosition();
+	if (goalObj != NULL) {
+		goal = *goalObj->getPosition();
 	}
 	else {
 		goal = m_goalPos;
@@ -634,13 +664,14 @@ void ScatterShotUpdate::crc(Xfer* xfer)
 // ------------------------------------------------------------------------------------------------
 /** Xfer method
 	* Version Info:
-	* 1: Initial version */
+	* 1: Initial version
+	* 2: Added m_wasAboveWater */
 	// ------------------------------------------------------------------------------------------------
 void ScatterShotUpdate::xfer(Xfer* xfer)
 {
 
 	// version
-	XferVersion currentVersion = 1;
+	XferVersion currentVersion = 2;
 	XferVersion version = currentVersion;
 	xfer->xferVersion(&version, currentVersion);
 
@@ -666,19 +697,14 @@ void ScatterShotUpdate::xfer(Xfer* xfer)
 	xfer->xferReal(&m_totalTargetDistance);
 
 	// target obj
-	if (xfer->getXferMode() == XFER_SAVE)
-	{
-		ObjectID targetID = m_goalObj->getID();
-		xfer->xferObjectID(&targetID);
-	}
-	else {
-		ObjectID targetID;
-		xfer->xferObjectID(&targetID);
-		m_goalObj = TheGameLogic->findObjectByID(targetID);
-	}
+	xfer->xferObjectID(&m_goalObjID);
 
 	// prev target obj
 	xfer->xferObjectID(&m_prevTargetID);
+
+	if (version >= 2)
+		xfer->xferBool(&m_wasAboveWater);
+
 	//if (xfer->getXferMode() == XFER_SAVE)
 	//{
 	//	ObjectID prevTargetID = m_prevGoalObj->getID();

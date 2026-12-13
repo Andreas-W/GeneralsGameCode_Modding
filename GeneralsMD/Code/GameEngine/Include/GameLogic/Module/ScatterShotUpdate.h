@@ -61,6 +61,7 @@ public:
 	Real m_triggerDistancePercent;
 	UnsignedInt m_triggerLifetime;
 	Bool m_triggerOnImpact;
+	Bool m_triggerOnWaterImpact;
 	Bool m_triggerInstantly;
 
 	Bool m_stayAliveAfterTrigger;
@@ -107,9 +108,10 @@ protected:
 	UnsignedInt m_initialDelayFrame;
 	Bool m_hasTriggered;
 	Bool m_isInitialized; // are goal pos/obj set
+	Bool m_wasAboveWater; // not below a water surface in the last update; for TriggerOnWaterImpact
 
-	Coord3D m_goalPos;
-	Object* m_goalObj;
+	Coord3D m_goalPos; // follows the target object while it exists
+	ObjectID m_goalObjID; // an ID, because the target can be destroyed while we are on our way
 	ObjectID m_prevTargetID;  //< target of previous attack. only used for special case when chaining multiple targets
 
 	Real m_totalTargetDistance;
@@ -118,6 +120,7 @@ protected:
 	Bool isValidTarget(const Object* victim) const;
 
 private:
+	Object* getGoalObject() const;
 	Real getTargetDistance() const;
 
 };
