@@ -109,6 +109,7 @@ const FieldParse CommandButton::s_commandButtonFieldParseTable[] =
 	{ "Options",							INI::parseBitString32,		   TheCommandOptionNames, offsetof( CommandButton, m_options ) },
 	{ "Object",								INI::parseThingTemplate,		 nullptr, offsetof( CommandButton, m_thingTemplate ) },
 	{ "Upgrade",							INI::parseUpgradeTemplate,	 nullptr, offsetof( CommandButton, m_upgradeTemplate ) },
+	{ "RequiredUpgrade",			INI::parseUpgradeTemplate,	 nullptr, offsetof( CommandButton, m_requiredUpgrade ) },
 	{ "WeaponSlot",						INI::parseLookupList,				 TheWeaponSlotTypeNamesLookupList, offsetof( CommandButton, m_weaponSlot ) },
 	{ "MaxShotsToFire",				INI::parseInt,							 nullptr, offsetof( CommandButton, m_maxShotsToFire ) },
 	{ "Science",							INI::parseScienceVector,					 nullptr, offsetof( CommandButton, m_science ) },
@@ -593,6 +594,7 @@ CommandButton::CommandButton()
 	m_targetRadius = 0.0f;
 	m_targetRadiusMode = SPTRM_NONE;
 	m_upgradeTemplate = nullptr;
+	m_requiredUpgrade = nullptr;
 	m_weaponSlot = PRIMARY_WEAPON;
 	m_maxShotsToFire = 0x7fffffff;	// huge number
 	m_science.clear();
@@ -631,6 +633,44 @@ CommandButton::CommandButton()
 CommandButton::~CommandButton()
 {
 
+}
+
+//-------------------------------------------------------------------------------------------------
+Bool CommandButton::isUpgradeRequirementMet( const UpgradeTemplate *upgrade, const Player *player, const Object *obj )
+{
+	if( upgrade == nullptr )
+		return TRUE;
+
+	// upgrades come in the form of player upgrades and object upgrades
+	if( upgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER )
+		return player != nullptr && player->hasUpgradeComplete( upgrade );
+
+	return obj != nullptr && obj->hasUpgrade( upgrade );
+}
+
+//-------------------------------------------------------------------------------------------------
+Int CommandButton::getUnmetUpgradeRequirements( const Player *player, const Object *obj, const UpgradeTemplate *unmet[ 2 ] ) const
+{
+	Int count = 0;
+
+	// on upgrade buttons Upgrade is what the button buys, not what it needs
+	if( BitIsSet( m_options, NEED_UPGRADE ) &&
+			m_command != GUI_COMMAND_PLAYER_UPGRADE &&
+			m_command != GUI_COMMAND_OBJECT_UPGRADE &&
+			m_upgradeTemplate != nullptr &&
+			!isUpgradeRequirementMet( m_upgradeTemplate, player, obj ) )
+	{
+		unmet[ count++ ] = m_upgradeTemplate;
+	}
+
+	if( m_requiredUpgrade != nullptr &&
+			m_requiredUpgrade != m_upgradeTemplate &&
+			!isUpgradeRequirementMet( m_requiredUpgrade, player, obj ) )
+	{
+		unmet[ count++ ] = m_requiredUpgrade;
+	}
+
+	return count;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -725,6 +765,9 @@ Bool CommandButton::isValidToUseOn(const Object *sourceObj, const Object *target
 //-------------------------------------------------------------------------------------------------
 Bool CommandButton::isReady(const Object *sourceObj) const
 {
+	if (!isUpgradeRequirementMet(m_requiredUpgrade, sourceObj->getControllingPlayer(), sourceObj))
+		return false;
+
 	SpecialPowerModuleInterface *mod = sourceObj->getSpecialPowerModule( m_specialPower );
 	if (mod) {
 		bool ready = mod->getPercentReady() == 1.0f;
@@ -3434,6 +3477,14 @@ void ControlBar::populateSpecialPowerShortcut( Player *player)
 					//I know, only the radar van scan has this. The MOAB is handled differently (sciences).
 					continue;
 				}
+			}
+
+			// same for RequiredUpgrade; an object upgrade can't be checked here without an object
+			const UpgradeTemplate *requiredUpgrade = commandButton->getRequiredUpgradeTemplate();
+			if( requiredUpgrade && requiredUpgrade->getUpgradeType() == UPGRADE_TYPE_PLAYER &&
+					!ThePlayerList->getLocalPlayer()->hasUpgradeComplete( requiredUpgrade ) )
+			{
+				continue;
 			}
 
 			//

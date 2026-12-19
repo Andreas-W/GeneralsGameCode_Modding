@@ -1117,22 +1117,13 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 	// if the command requires an upgrade and we don't have it we can't do it
 	if( BitIsSet( command->getOptions(), NEED_UPGRADE ) )
 	{
-		const UpgradeTemplate *upgradeT = command->getUpgradeTemplate();
-		if (upgradeT)
-		{
-			// upgrades come in the form of player upgrades and object upgrades
-			if( upgradeT->getUpgradeType() == UPGRADE_TYPE_PLAYER )
-			{
-				if( player->hasUpgradeComplete( upgradeT ) == FALSE )
-					return COMMAND_RESTRICTED;
-			}
-			else if( upgradeT->getUpgradeType() == UPGRADE_TYPE_OBJECT &&
-							 obj->hasUpgrade( upgradeT ) == FALSE )
-			{
-				return COMMAND_RESTRICTED;
-			}
-		}
+		if( !CommandButton::isUpgradeRequirementMet( command->getUpgradeTemplate(), player, obj ) )
+			return COMMAND_RESTRICTED;
 	}
+
+	// RequiredUpgrade works on every command type, upgrade buttons included
+	if( !CommandButton::isUpgradeRequirementMet( command->getRequiredUpgradeTemplate(), player, obj ) )
+		return COMMAND_RESTRICTED;
 
 	ProductionUpdateInterface *pu = obj->getProductionUpdateInterface();
 	if( pu && pu->firstProduction() && BitIsSet( command->getOptions(), NOT_QUEUEABLE ) )

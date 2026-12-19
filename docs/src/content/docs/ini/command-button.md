@@ -2,9 +2,13 @@
 title: "CommandButton.ini"
 description: "New commands and command button options."
 status: verified
-verifiedAt: 7cdd826c5
+verifiedAt: ec0e2f7cb
 sources:
   - Core/GameEngine/Include/GameClient/ControlBar.h
+  - Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBar.cpp
+  - Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBarCommand.cpp
+  - Core/GameEngine/Source/GameClient/GUI/GUICallbacks/ControlBarPopupDescription.cpp
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp
   - Core/GameEngine/Source/GameClient/MessageStream/GUICommandTranslator.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Locomotor.cpp
 sidebar:
@@ -39,6 +43,35 @@ Add the button to the unit's `CommandSet` like any other command button.
 * Requires a locomotor with `CanMoveBackwards = Yes` and an appearance that supports reversing (`FOUR_WHEELS`, `MOTORCYCLE`, `TREADS` or `OTHER`; not `HOVER`). The reverse speed and behavior are tuned via the [Locomotor backwards-movement parameters](/GeneralsGameCode_Modding/ini/locomotor/#reverse-backwards-movement).
 * Plays the normal move voice response.
 * A manual `REVERSE_MOVE` order forces reversing for the entire path, but by default only when the goal is behind the unit by more than the locomotor's `BackwardsMoveAngleThreshold`. The GameData flag [`ReverseMoveIgnoreAngleThreshold`](/GeneralsGameCode_Modding/ini/gamedata/#reverse-movement) makes a manual order reverse regardless of heading.
+
+## RequiredUpgrade
+
+`RequiredUpgrade = <UpgradeName>` makes a button wait for an upgrade. It works on every command type, including `PLAYER_UPGRADE` and `OBJECT_UPGRADE` buttons, whose `Upgrade` field is the upgrade they buy and so can't also be the requirement. That makes upgrade chains possible: upgrade B can only be bought after upgrade A.
+
+* No option flag is needed; the field alone is enough.
+* A player upgrade (`Type = PLAYER`) counts once the player has completed it. An object upgrade (`Type = OBJECT`) counts once the object the button belongs to has it, for example the building that researches the next upgrade.
+* Until then the button is shown but disabled, like a button with `Options = NEED_UPGRADE`.
+* On the special power shortcut bar, a button whose required player upgrade is missing is not shown (as with `NEED_UPGRADE`).
+* The skirmish AI only queues an upgrade at a building whose button has its `RequiredUpgrade`, and the script condition that asks whether a command button is ready is false until it is met.
+
+Example: the second upgrade can only be bought once the first is done.
+```ini
+CommandButton Command_UpgradeArmorTier2
+  Command          = PLAYER_UPGRADE
+  Upgrade          = Upgrade_ArmorTier2
+  RequiredUpgrade  = Upgrade_ArmorTier1
+  TextLabel        = CONTROLBAR:UpgradeArmorTier2
+  DescriptLabel    = CONTROLBAR:ToolTipUpgradeArmorTier2
+  ButtonImage      = SAArmorTier2
+  ButtonBorderType = UPGRADE
+End
+```
+
+### Tooltip
+
+While an upgrade requirement is missing, the button's tooltip ends with a line `Requires: <upgrade>` (the `CONTROLBAR:Requirements` text, the same line buildings use for missing prerequisites). The upgrade's name is its `DisplayName` label, or the upgrade's INI name when it has none. The line is gone once the requirement is met.
+
+This covers both `RequiredUpgrade` and the older form, `Upgrade = X` with `Options = NEED_UPGRADE` on a button that doesn't buy the upgrade (for example a special power that needs an upgrade). When a button also lacks a General's promotion or a building prerequisite, everything is listed in one `Requires:` line.
 
 ## Multi-Target Special Powers
 

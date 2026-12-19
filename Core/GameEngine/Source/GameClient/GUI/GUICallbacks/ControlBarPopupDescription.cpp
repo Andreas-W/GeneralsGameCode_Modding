@@ -100,6 +100,17 @@ static GameWindow *theWindow = nullptr;
 static AnimateWindowManager *theAnimateWindowManager = nullptr;
 static GameWindow *prevWindow = nullptr;
 static Bool useAnimation = FALSE;
+
+static UnicodeString getUpgradeDisplayName( const UpgradeTemplate *upgrade )
+{
+	if( upgrade->getDisplayNameLabel().isNotEmpty() )
+		return TheGameText->fetch( upgrade->getDisplayNameLabel() );
+
+	UnicodeString name;
+	name.translate( upgrade->getUpgradeName() );
+	return name;
+}
+
 void ControlBarPopupDescriptionUpdateFunc( WindowLayout *layout, void *param )
 {
 	if(TheScriptEngine->isGameEnding())
@@ -426,6 +437,22 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 
 		name = TheGameText->fetch(commandButton->getTextLabel().str());
 
+		// names of the upgrades this button still waits for, shown as a "Requires:" line
+		UnicodeString missingUpgrades;
+		Bool missingUpgradesHandled = FALSE;
+		{
+			Drawable *draw = TheInGameUI->getFirstSelectedDrawable();
+			const Object *selectedObject = draw ? draw->getObject() : nullptr;
+			const UpgradeTemplate *unmet[ 2 ];
+			Int unmetCount = commandButton->getUnmetUpgradeRequirements( player, selectedObject, unmet );
+			for( Int i = 0; i < unmetCount; ++i )
+			{
+				if( !missingUpgrades.isEmpty() )
+					missingUpgrades.concat( L", " );
+				missingUpgrades.concat( getUpgradeDisplayName( unmet[ i ] ) );
+			}
+		}
+
 		if( thingTemplate && commandButton->getCommandType() != GUI_COMMAND_PURCHASE_SCIENCE )
 		{
 			//We are either looking at building a unit or a structure that may or may not have any
@@ -453,6 +480,13 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 						requiresFormat.concat(L", ");
 				}
 				requiresFormat.concat(requiresList);
+			}
+			if( !missingUpgrades.isEmpty() )
+			{
+				if( !requiresFormat.isEmpty() )
+					requiresFormat.concat( L", " );
+				requiresFormat.concat( missingUpgrades );
+				missingUpgradesHandled = TRUE;
 			}
 			if( !requiresFormat.isEmpty() )
 			{
@@ -493,6 +527,7 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 			}
 			if( hasConflictingUpgrade && !hasUpgradeAlready )
 			{
+				missingUpgradesHandled = TRUE;
 				if( commandButton->getConflictingLabel().isNotEmpty() )
 				{
 					descrip = TheGameText->fetch( commandButton->getConflictingLabel() );
@@ -504,6 +539,7 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 			}
 			else if( hasUpgradeAlready && ( playerUpgradeButton || objectUpgradeButton ) )
 			{
+				missingUpgradesHandled = TRUE;
 				//See if we can fetch the "already upgraded" text for this upgrade. If not.... use the default "fill me in".
 				if( commandButton->getPurchasedLabel().isNotEmpty() )
 				{
@@ -537,9 +573,17 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 
 				if( missingScience )
 				{
+					// one "Requires:" line for the promotion and the missing upgrades
+					UnicodeString requiresText = TheGameText->fetch( "CONTROLBAR:GeneralsPromotion" );
+					if( !missingUpgrades.isEmpty() )
+					{
+						requiresText.concat( L", " );
+						requiresText.concat( missingUpgrades );
+						missingUpgradesHandled = TRUE;
+					}
 					if( !descrip.isEmpty() )
 						descrip.concat(L"\n");
-					requiresFormat.format( TheGameText->fetch( "CONTROLBAR:Requirements" ).str(), TheGameText->fetch( "CONTROLBAR:GeneralsPromotion" ).str() );
+					requiresFormat.format( TheGameText->fetch( "CONTROLBAR:Requirements" ).str(), requiresText.str() );
 					descrip.concat( requiresFormat );
 				}
 			}
@@ -585,6 +629,15 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 				}
 			}
 
+		}
+
+		if( !missingUpgrades.isEmpty() && !missingUpgradesHandled )
+		{
+			UnicodeString requiresText;
+			requiresText.format( TheGameText->fetch( "CONTROLBAR:Requirements" ).str(), missingUpgrades.str() );
+			if( !descrip.isEmpty() )
+				descrip.concat( L"\n" );
+			descrip.concat( requiresText );
 		}
 	}
 	else if(tooltipWin)

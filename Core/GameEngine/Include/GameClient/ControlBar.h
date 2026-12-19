@@ -379,6 +379,12 @@ public:
 	Real getTargetRadius() const { return m_targetRadius; }
 	SpecialPowerTargetRadiusMode getTargetRadiusMode() const { return m_targetRadiusMode; }
 	const UpgradeTemplate* getUpgradeTemplate() const { return m_upgradeTemplate; }
+	const UpgradeTemplate* getRequiredUpgradeTemplate() const { return m_requiredUpgrade; }
+	/// player upgrades must be complete for the player, object upgrades present on obj
+	static Bool isUpgradeRequirementMet( const UpgradeTemplate *upgrade, const Player *player, const Object *obj );
+	/// fills unmet with the upgrades this button still waits for (RequiredUpgrade, and Upgrade on a NEED_UPGRADE
+	/// button that does not buy it); returns how many
+	Int getUnmetUpgradeRequirements( const Player *player, const Object *obj, const UpgradeTemplate *unmet[ 2 ] ) const;
 	const SpecialPowerTemplate* getSpecialPowerTemplate() const { return m_specialPower; }
 	RadiusCursorType getRadiusCursorType() const { return m_radiusCursor; }
 	RadiusCursorType getAnchorRadiusCursorType() const { return m_anchorRadiusCursor; }
@@ -430,6 +436,7 @@ private:
 	Real													m_targetRadius;								///< radius (dist) constraint for NEED_N_TARGET_POS clicks; meaning depends on m_targetRadiusMode
 	SpecialPowerTargetRadiusMode	m_targetRadiusMode;						///< how successive NEED_N_TARGET_POS clicks are radius-constrained
 	const UpgradeTemplate*				m_upgradeTemplate;						///< for commands that use upgrade templates in command data
+	const UpgradeTemplate*				m_requiredUpgrade;						///< upgrade needed before this command can be used (any command type)
 	const SpecialPowerTemplate*		m_specialPower;								///< actual special power template
 	RadiusCursorType							m_radiusCursor;								///< radius cursor, if any
 	RadiusCursorType							m_anchorRadiusCursor;					///< ANCHORED_AREA anchor decal cursor; falls back to m_radiusCursor if NONE

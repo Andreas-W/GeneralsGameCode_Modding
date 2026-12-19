@@ -1857,6 +1857,8 @@ void AIPlayer::buildUpgrade(const AsciiString &upgrade)
 				if (commandButton->getName().isEmpty() )	continue;
 				if (commandButton->getUpgradeTemplate() == nullptr )	continue;
  				if (commandButton->getUpgradeTemplate()->getUpgradeName() == curUpgrade->getUpgradeName()) {
+					// a button still waiting for its RequiredUpgrade can't be used yet
+					if (!CommandButton::isUpgradeRequirementMet(commandButton->getRequiredUpgradeTemplate(), m_player, factory)) continue;
 					canUpgradeHere = true;
 				}
 			}
