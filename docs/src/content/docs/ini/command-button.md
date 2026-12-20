@@ -2,15 +2,18 @@
 title: "CommandButton.ini"
 description: "New commands and command button options."
 status: verified
-verifiedAt: ec0e2f7cb
+verifiedAt: aec33a57c
 sources:
   - Core/GameEngine/Include/GameClient/ControlBar.h
   - Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBar.cpp
   - Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBarCommand.cpp
+  - Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBarMultiSelect.cpp
+  - Core/GameEngineDevice/Source/W3DDevice/GameClient/GUI/Gadget/W3DPushButton.cpp
   - Core/GameEngine/Source/GameClient/GUI/GUICallbacks/ControlBarPopupDescription.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/AI/AIPlayer.cpp
   - Core/GameEngine/Source/GameClient/MessageStream/GUICommandTranslator.cpp
   - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Locomotor.cpp
+  - GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Object.cpp
 sidebar:
   order: 30
 ---
@@ -72,6 +75,34 @@ End
 While an upgrade requirement is missing, the button's tooltip ends with a line `Requires: <upgrade>` (the `CONTROLBAR:Requirements` text, the same line buildings use for missing prerequisites). The upgrade's name is its `DisplayName` label, or the upgrade's INI name when it has none. The line is gone once the requirement is met.
 
 This covers both `RequiredUpgrade` and the older form, `Upgrade = X` with `Options = NEED_UPGRADE` on a button that doesn't buy the upgrade (for example a special power that needs an upgrade). When a button also lacks a General's promotion or a building prerequisite, everything is listed in one `Requires:` line.
+
+## CHECK_LIKE on Upgrade Buttons
+
+`Options = CHECK_LIKE` makes a button show as checked (pushed in, with the `Cameo_push` overlay) while its command is the active one. The stock game uses it on `SWITCH_WEAPON` buttons, where the button for the weapon in use is checked. It also works for battle plans, the drawbridge toggle and overcharge.
+
+On `PLAYER_UPGRADE` and `OBJECT_UPGRADE` buttons the option now marks an upgrade that has already been bought: once the upgrade is complete, the button is drawn in full color with the checked overlay, instead of the darkened look a bought upgrade normally gets.
+
+* A player upgrade counts once the player has completed it, an object upgrade once the button's object has it.
+* An object upgrade also counts while an upgrade module it triggers is still in effect, even if that module took the upgrade away again with `RemovesUpgrades`. This is how weapon switches built from two `WeaponSetUpgrade` modules work (each `TriggeredBy` its own upgrade and removing both): the button of the weapon set in use is checked, the other one is not. Buying the other upgrade resets the first module, so the check moves over.
+* While the upgrade is still in production the button keeps the normal darkened, disabled look; it turns checked when the upgrade finishes.
+* The button stays disabled: clicking it does nothing. Its tooltip shows the `PurchasedLabel` text while the object or player has the upgrade, and the normal `DescriptLabel` once a module has removed it again.
+* It stays checked even while the button would otherwise be disabled for another reason (the building is unpowered, its production queue is full, ...).
+* With several objects selected, an object upgrade button is checked only when every selected object that has the button already has the upgrade.
+* Upgrade buttons without `CHECK_LIKE` look exactly as before.
+
+Example:
+```ini
+CommandButton Command_UpgradeAmericaRangerFlashBangGrenade
+  Command          = PLAYER_UPGRADE
+  Upgrade          = Upgrade_AmericaRangerFlashBangGrenade
+  Options          = CHECK_LIKE
+  TextLabel        = CONTROLBAR:UpgradeAmericaFlashBangGrenade
+  ButtonImage      = SSFlashbang
+  ButtonBorderType = UPGRADE
+  DescriptLabel    = CONTROLBAR:TooltipUSAUpgradeFlashBangGrenades
+  PurchasedLabel   = CONTROLBAR:TooltipUSAUpgradeFlashBangGrenades
+End
+```
 
 ## Multi-Target Special Powers
 

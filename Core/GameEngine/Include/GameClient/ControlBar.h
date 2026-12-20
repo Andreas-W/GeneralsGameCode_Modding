@@ -385,6 +385,8 @@ public:
 	/// fills unmet with the upgrades this button still waits for (RequiredUpgrade, and Upgrade on a NEED_UPGRADE
 	/// button that does not buy it); returns how many
 	Int getUnmetUpgradeRequirements( const Player *player, const Object *obj, const UpgradeTemplate *unmet[ 2 ] ) const;
+	/// TRUE on a CHECK_LIKE upgrade button whose upgrade is already complete: it is drawn checked
+	Bool isCheckedAsPurchasedUpgrade( const Player *player, const Object *obj ) const;
 	const SpecialPowerTemplate* getSpecialPowerTemplate() const { return m_specialPower; }
 	RadiusCursorType getRadiusCursorType() const { return m_radiusCursor; }
 	RadiusCursorType getAnchorRadiusCursorType() const { return m_anchorRadiusCursor; }

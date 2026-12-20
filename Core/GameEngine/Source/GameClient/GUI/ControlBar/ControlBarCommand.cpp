@@ -890,6 +890,8 @@ void ControlBar::updateContextCommand()
 
 			if( availability == COMMAND_ACTIVE )
 				GadgetCheckLikeButtonSetVisualCheck( win, TRUE );
+			else if( availability != COMMAND_HIDDEN && command->isCheckedAsPurchasedUpgrade( obj->getControllingPlayer(), obj ) )
+				GadgetCheckLikeButtonSetVisualCheck( win, TRUE );	// stays disabled, the button draws it checked
 			else
 				GadgetCheckLikeButtonSetVisualCheck( win, FALSE );
 

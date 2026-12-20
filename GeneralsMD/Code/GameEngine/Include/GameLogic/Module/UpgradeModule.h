@@ -57,6 +57,7 @@ public:
 	virtual Bool isSubObjectsUpgrade() = 0;
 	virtual void forceRefreshUpgrade() = 0;
 	virtual Bool testUpgradeConditions( const UpgradeMaskType& keyMask ) const = 0;
+	virtual Bool isActivatedBy( const UpgradeMaskType& keyMask ) const = 0;	///< is any upgrade in keyMask one of my TriggeredBy upgrades
 
 };
 
@@ -123,6 +124,7 @@ public:
 	virtual Bool wouldUpgrade( const UpgradeMaskType& keyMask ) const override;
 	virtual Bool resetUpgrade( const UpgradeMaskType& keyMask ) override;
 	virtual Bool testUpgradeConditions( const UpgradeMaskType& keyMask ) const override;
+	virtual Bool isActivatedBy( const UpgradeMaskType& keyMask ) const override;
 
 protected:
 

@@ -316,6 +316,12 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 	const Image *image = nullptr;
 	ICoord2D size, start, end;
 
+	// a disabled check-like button that is checked (a purchased CHECK_LIKE upgrade) is drawn
+	// in full color with the pushed overlay, like a checked button that is enabled
+	Bool checkedWhileDisabled = BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) == FALSE &&
+															BitIsSet( window->winGetStatus(), WIN_STATUS_CHECK_LIKE ) &&
+															BitIsSet( instData->getState(), WIN_STATE_SELECTED );
+
 	//
 	// get pointer to image we want to draw depending on our state,
 	// see GadgetPushButton.h for info
@@ -376,7 +382,7 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
 		if(BitIsSet( window->winGetStatus(), WIN_STATUS_USE_OVERLAY_STATES ) )
 		{
 			//we're using a new drawing system which does "grayscale" disabled buttons using original color artwork.
-			if( !BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) )
+			if( !BitIsSet( window->winGetStatus(), WIN_STATUS_ENABLED ) && !checkedWhileDisabled )
 			{
 				if( !BitIsSet( window->winGetStatus(), WIN_STATUS_NOT_READY ) )
 				{
@@ -478,6 +484,10 @@ void W3DGadgetPushButtonImageDrawOne( GameWindow *window,
  					//The button appears to be pushed -- CHECK_LIKE buttons that are on.
  					TheDisplay->drawImage( pushedOverlayIcon, start.x, start.y, start.x + size.x, start.y + size.y );
   			}
+			}
+			else if( checkedWhileDisabled )
+			{
+				TheDisplay->drawImage( pushedOverlayIcon, start.x, start.y, start.x + size.x, start.y + size.y );
 			}
 		}
 	}

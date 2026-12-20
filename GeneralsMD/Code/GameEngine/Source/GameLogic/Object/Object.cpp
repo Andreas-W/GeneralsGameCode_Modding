@@ -4765,6 +4765,29 @@ Bool Object::hasUpgrade( const UpgradeTemplate *upgradeT ) const
 }
 
 //-------------------------------------------------------------------------------------------------
+/** Does this object have this upgrade, or is it still in effect after a module it triggered
+	* removed it again (weapon switches that list their own upgrade in RemovesUpgrades) */
+//-------------------------------------------------------------------------------------------------
+Bool Object::hasUpgradeInEffect( const UpgradeTemplate *upgradeT ) const
+{
+	if( hasUpgrade( upgradeT ) )
+		return TRUE;
+
+	for (BehaviorModule** module = m_behaviors; *module; ++module)
+	{
+		UpgradeModuleInterface* upgrade = (*module)->getUpgrade();
+		if (!upgrade)
+			continue;
+
+		// removeUpgrade resets every module the upgrade triggers, so a module that is still
+		// executed was triggered after the last removal and its effect is what the object has now
+		if( upgrade->isAlreadyUpgraded() && upgrade->isActivatedBy( upgradeT->getUpgradeMask() ) )
+			return TRUE;
+	}
+	return FALSE;
+}
+
+//-------------------------------------------------------------------------------------------------
 /** Is this object capable of having this upgrade */
 //-------------------------------------------------------------------------------------------------
 Bool Object::affectedByUpgrade( const UpgradeTemplate *upgradeT ) const

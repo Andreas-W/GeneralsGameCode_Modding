@@ -299,10 +299,14 @@ void ControlBar::updateContextMultiSelect()
 	const CommandButton *command;
 	GameWindow *win;
 	Int objectsThatCanDoCommand[ MAX_COMMANDS_PER_SET ];
+	Int objectsThatTriedCommand[ MAX_COMMANDS_PER_SET ];
+	Int objectsThatPurchasedCommand[ MAX_COMMANDS_PER_SET ];
 	Int i;
 
 	// zero the array that counts how many objects can do each command
 	memset( objectsThatCanDoCommand, 0, sizeof( objectsThatCanDoCommand ) );
+	memset( objectsThatTriedCommand, 0, sizeof( objectsThatTriedCommand ) );
+	memset( objectsThatPurchasedCommand, 0, sizeof( objectsThatPurchasedCommand ) );
 
 	// sanity
 	DEBUG_ASSERTCRASH( TheInGameUI->getSelectCount() > 1,
@@ -390,6 +394,11 @@ void ControlBar::updateContextMultiSelect()
 			if( availability == COMMAND_AVAILABLE || availability == COMMAND_ACTIVE )
 					objectsThatCanDoCommand[ i ]++;
 
+			// a CHECK_LIKE upgrade button is drawn checked when every selected object has the upgrade
+			objectsThatTriedCommand[ i ]++;
+			if( availability != COMMAND_HIDDEN && command->isCheckedAsPurchasedUpgrade( obj->getControllingPlayer(), obj ) )
+				objectsThatPurchasedCommand[ i ]++;
+
 		}
 
 	}
@@ -416,6 +425,10 @@ void ControlBar::updateContextMultiSelect()
 			m_commandWindows[ i ]->winEnable( TRUE );
 		else
 			m_commandWindows[ i ]->winEnable( FALSE );
+
+		if( objectsThatCanDoCommand[ i ] == 0 && objectsThatTriedCommand[ i ] > 0 &&
+				objectsThatPurchasedCommand[ i ] == objectsThatTriedCommand[ i ] )
+			GadgetCheckLikeButtonSetVisualCheck( m_commandWindows[ i ], TRUE );
 
 	}
 

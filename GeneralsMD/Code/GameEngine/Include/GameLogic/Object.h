@@ -402,6 +402,7 @@ public:
 	UnsignedByte getCrushableLevel() const;
 
 	Bool hasUpgrade( const UpgradeTemplate *upgradeT ) const ;			///< does this object already have this upgrade
+	Bool hasUpgradeInEffect( const UpgradeTemplate *upgradeT ) const ;	///< has it, or a module it triggered ran and removed it again (RemovesUpgrades)
 	Bool affectedByUpgrade( const UpgradeTemplate *upgradeT ) const ; ///< can the object even "have" this upgrade, will it do something?
 	void giveUpgrade( const UpgradeTemplate *upgradeT );		///< give upgrade to this object
 	void removeUpgrade( const UpgradeTemplate *upgradeT );	///< remove upgrade from this object

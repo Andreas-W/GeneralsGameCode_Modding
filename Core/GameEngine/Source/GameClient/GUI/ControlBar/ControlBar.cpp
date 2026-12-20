@@ -674,6 +674,23 @@ Int CommandButton::getUnmetUpgradeRequirements( const Player *player, const Obje
 }
 
 //-------------------------------------------------------------------------------------------------
+Bool CommandButton::isCheckedAsPurchasedUpgrade( const Player *player, const Object *obj ) const
+{
+	if( !BitIsSet( m_options, CHECK_LIKE ) || m_upgradeTemplate == nullptr )
+		return FALSE;
+
+	if( m_command != GUI_COMMAND_PLAYER_UPGRADE && m_command != GUI_COMMAND_OBJECT_UPGRADE )
+		return FALSE;
+
+	// only a finished upgrade counts, one still in production keeps the normal disabled look
+	if( m_upgradeTemplate->getUpgradeType() == UPGRADE_TYPE_PLAYER )
+		return player != nullptr && player->hasUpgradeComplete( m_upgradeTemplate );
+
+	// an object upgrade may already be removed again by the module it triggered (weapon switches)
+	return obj != nullptr && obj->hasUpgradeInEffect( m_upgradeTemplate );
+}
+
+//-------------------------------------------------------------------------------------------------
 Bool CommandButton::isValidRelationshipTarget(Relationship r) const
 {
 	UnsignedInt mask = 0;

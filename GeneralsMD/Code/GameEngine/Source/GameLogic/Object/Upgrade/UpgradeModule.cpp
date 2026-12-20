@@ -95,6 +95,15 @@ Bool UpgradeMux::isAlreadyUpgraded() const
 }
 
 // ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
+Bool UpgradeMux::isActivatedBy( const UpgradeMaskType& keyMask ) const
+{
+	UpgradeMaskType activation, conflicting;
+	getUpgradeActivationMasks(activation, conflicting);
+	return keyMask.testForAny( activation );
+}
+
+// ------------------------------------------------------------------------------------------------
 // ***DANGER! DANGER! Don't use this, unless you are forcing an already made upgrade to refresh!!
 // ------------------------------------------------------------------------------------------------
 void UpgradeMux::forceRefreshUpgrade()
